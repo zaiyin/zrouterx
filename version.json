@@ -1,21 +1,21 @@
 {
-  "latestVersion": "1.5.71",
+  "latestVersion": "1.5.72",
   "downloadUrl": "",
   "downloadUrls": {
-    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.71/zrouterx-linux-amd64",
-    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.71/zrouterx-linux-arm64",
-    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.71/zrouterx-darwin-amd64",
-    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.71/zrouterx-darwin-arm64",
-    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.71/zrouterx-windows-amd64.exe"
+    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.72/zrouterx-linux-amd64",
+    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.72/zrouterx-linux-arm64",
+    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.72/zrouterx-darwin-amd64",
+    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.72/zrouterx-darwin-arm64",
+    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.72/zrouterx-windows-amd64.exe"
   },
   "sha256s": {
-    "darwin_amd64": "f07276992e6f911320c91b2721278607205c50f9cde45d329acd5ec114351930",
-    "darwin_arm64": "e2709d5e304549e132ddb6b10d651d96f74ffd319dcb28adb8d9ab8922165e0b",
-    "linux_amd64": "80b457015c0c1206472812b1e5a5cfa003735940237d8c5fdf1b7153c30d51ee",
-    "linux_arm64": "4b7bbe0a996744750c911c1285d99f9905797bcebd2e0a140be753f11bf89bea",
-    "windows_amd64": "3ac288c3b57fe207ec83e757fe4e6559586ff44ed1fdc510c6119bf71346fdaa"
+    "darwin_amd64": "f24ebd09f0bef953c94cb0b0e9659bacb1ab5b9e82762218970999218d0be596",
+    "darwin_arm64": "28869808153c27bfe97dd61b9a0f1a04afb5ab8b42fb6887ccba7ef06dbac18f",
+    "linux_amd64": "7550dffb570edfbe9c18bcc856eb3cb63ba9cfdd390fde06547484168cf9a9b1",
+    "linux_arm64": "7fc6e7d290882d7e3855ddff48f09da716c011f8d81cf179320b75580285881f",
+    "windows_amd64": "22cd0c3c3a936416b5374be53e593a4155fec35cd27f49f532137f0a81e5f31f"
   },
-  "releaseNotes": "\n\n### Fixed\n- **Cloudflare image lane parity with 9Router** — removed the fail-fast 401 for missing API keys (forward unauthenticated and let upstream answer), corrected the Workers AI image URL to `/ai/run/{model}`, fixed the safe transport to honour the egress proxy from the environment, fixed the SSRF allowlist for proxies that resolve to private IPs, and stopped forwarding the client's User-Agent upstream.\n- **NanoBanana image lane parity with 9Router** — image requests now use the vendor's async generate + poll flow (`/api/v1/nanobanana/generate` and `/api/v1/nanobanana/record-info`) instead of the unserved `/v1/images/generations`.\n- **Chat lane parity with 9Router** — connections without an API key are forwarded unauthenticated instead of failing fast with \"has no API key\" (except `/v1/responses`, which keeps its documented behaviour); empty `Authorization` headers are omitted.\n\n### Added\n- **Combo model picker: \"Select all\"** — selects every visible model, respects the active search filter, and toggles to \"Unselect all\".\n- **Combo model picker: \"Test Models\" moved into the picker** — dead/alive results show per model with an alive/total summary; a new **\"Add active models (N)\"** button appears after testing and adds only the alive models.\n- **Dashboard health summary cards** — live Total / Alive / Dead / No API Key counts on the main page; clicking a card opens the provider list with the matching filter.\n- **Provider status filter** — All / Alive / Dead / No API Key / Disabled / Not Connected chips in the provider list.\n",
-  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.71",
-  "publishedAt": "2026-12-02T08:37:07Z"
+  "releaseNotes": "\n\n### Fixed\n- **\"Test All\" buttons on the Providers page now really test** — the OAuth, Free Tier, and API Key tier buttons previously only showed a \"Testing...\" notification and never probed anything. They now run the same bounded parallel sweep as Custom Providers (6 workers, live Total/Completed/Passed/Failed/Stopped summary, responsive Stop, per-probe 20s client timeout) and report the result.\n- **\"Test Connection One-by-One\" no longer stalls on providers with hundreds of accounts** — the sequential probe loop (1s pause per connection; TokenHarbor's 622 accounts took 10+ minutes and appeared stuck) is now a 6-worker bounded sweep with a 200ms per-worker pause; the per-row status updates are in-place instead of re-rendering all rows. TokenHarbor: 622/622 in ~36s, Stop reacts in ~2s.\n- **Provider detail page usage flood** — opening a detail page fired one `GET /api/usage/{id}` per account (622 at once for TokenHarbor), which queued behind the quota fetch gate and monopolised the browser's connections for ~3 minutes, starving the probe fetches behind it. Connections without any credentials now take a fast path that answers from local fallback data without taking a gate slot or calling upstream; responses are byte-identical to the gated path.\n- **Maintainer text under \"Set up your gateway\"** — the attribution header of `ConnectionHealthCards.svelte` was written with `//` comments above `<script>`, so Svelte rendered it as visible text on the Endpoint page. It is now a proper HTML comment; the attribution text itself is unchanged in source.\n- **Harvest progress and Cancel** — the proxy-pool harvest button now shows a live timer and candidate count (`Probing… Ns (M candidates)`) and Cancel aborts the in-flight fetch instead of only closing the panel.\n\n### Added\n- **\"Test All\" for Custom Providers** — a real Test All button next to Import, running a bounded parallel sweep (6 workers) over every custom-provider connection with a live summary and Stop button. Custom Providers: 969/969 in ~38s.\n- **\"Apply Proxy Rotate\" is now parallel** — assigning proxy pools round-robin to hundreds of accounts ran one `updateConnection` at a time; it now uses the same 6-worker pool with live progress and responsive Cancel. TokenHarbor: 622 accounts in ~8s.\n",
+  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.72",
+  "publishedAt": "2026-12-02T10:25:56Z"
 }
