@@ -290,6 +290,9 @@ func applyCacheSettings(s *SettingsData, raw map[string]any) {
 	if v, ok := raw["weightedCredentialScheduling"].(bool); ok {
 		s.WeightedCredentialScheduling = v
 	}
+	if v, ok := raw["reversibleCompaction"].(bool); ok {
+		s.ReversibleCompaction = v
+	}
 	if v, ok := raw["autoUpdate"].(bool); ok {
 		s.AutoUpdate = v
 	}
