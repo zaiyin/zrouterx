@@ -1,21 +1,21 @@
 {
-  "latestVersion": "1.5.75",
+  "latestVersion": "1.5.76",
   "downloadUrl": "",
   "downloadUrls": {
-    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.75/zrouterx-linux-amd64",
-    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.75/zrouterx-linux-arm64",
-    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.75/zrouterx-darwin-amd64",
-    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.75/zrouterx-darwin-arm64",
-    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.75/zrouterx-windows-amd64.exe"
+    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.76/zrouterx-linux-amd64",
+    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.76/zrouterx-linux-arm64",
+    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.76/zrouterx-darwin-amd64",
+    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.76/zrouterx-darwin-arm64",
+    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.76/zrouterx-windows-amd64.exe"
   },
   "sha256s": {
-    "darwin_amd64": "53bf0e6d7abf0cfb51f561cfc1d21d4da47a7a87024d3c8c88940ec8fdd1d4ff",
-    "darwin_arm64": "ee651eea54c0e7bcfffcb41fc546bcab2f4b42604c930bc78e99dbc3f69cfc0f",
-    "linux_amd64": "b49f3e3bd27fa9a021db2735a9b50c15b387b6277575c5d58b6dc4fa685ba486",
-    "linux_arm64": "b88d8737adc80bdfc1cefffdfa6eceeaf23386d85f56fe5584d5e42351c28e49",
-    "windows_amd64": "6a54ce955c71b93000968a0ec34a531b8968fe8aac50e7be85f2bebed2f22a6e"
+    "darwin_amd64": "e7170f9825a69012a019e75f7f63119a5589ad059cac4690c53745d195fe6c2b",
+    "darwin_arm64": "1be62518f6526adbc49d77b106bb19cae5cdb825e06b62496411ba298527ada4",
+    "linux_amd64": "331aced286d531e5e6cd6b693ef0eaa3e6858a13aab79e55652761257722bce6",
+    "linux_arm64": "ebfcc33ce992aaf99bda0942e366df65eaed686e210adf43def3d02fd5724abb",
+    "windows_amd64": "0eefdcd51476aa6a4ee92cb2e163e113df83ec46b8ae504979d9e16c7e6eef9a"
   },
-  "releaseNotes": "\n\n### Fixed\n- **Database backup download failures are now diagnosable** — a live instance failed the download with HTTP 500 \"Failed to export database\" while the same version exported fine on the VM copy, and the handler swallowed the underlying error so neither the log nor the UI named the failing read. Every step of `exportDatabase` now wraps its error with its name (begin transaction, settings, providerConnections, providerNodes, proxyPools, apiKeys, api_key_model_access, combos, kv, commit) and `HandleExportDatabase` logs the full error to the gateway log; the UI message stays the generic \"Failed to export database\". A marshal failure in `WriteJSONIndented` — the only other failure point on the download path — is now logged too. Schema audit: every table and column the export reads is covered by `coreSchema()` plus the `goOnlyColumns` backfill applied at boot, so no schema gap was found and none was changed.\n",
-  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.75",
-  "publishedAt": "2026-12-04T05:44:56Z"
+  "releaseNotes": "\n\n### Fixed\n- **Model Arena no longer doubles the chat endpoint URL for providers whose base is already a full endpoint** — `arenaChatEndpoint` appended `/v1/chat/completions` unconditionally, so dahl's registry base (`https://inference.dahl.global/v1/chat/completions`) was dialed as `.../v1/chat/completions/v1/chat/completions` and answered 404 \"invalid URL\". A base already ending in `/chat/completions` is now used as-is (the same suffix check the executor lane uses when deriving a lane URL); a `/v1` base still gets just the path appended and a trailing slash is trimmed first. The same shape covers every other full-endpoint base in the registry (atria, bai, kenari, and the rest). Table-driven unit test covers bare host, `/v1`, `/v1/chat/completions`, `/chat/completions`, and trailing-slash bases.\n- **Model Arena no longer skips members whose prefix is a provider-node prefix** — `arenaRunOne` resolved the member prefix only through the alias map, which has no \"gonka\" entry, so `gonka/...` was skipped with \"no active connection for gonka\" even though 950 Gonka connections sit under the node id. The lookup now falls back to `GetProviderNodeByPrefix`, the same fallback the chat path's `resolvePrefixProvider` uses, and looks the connections up by node id; the skip message still names the member's own alias. The same fallback also rescues river (4 active connections) and xingchiapi (1 active connection), which were skipped for the same reason — not for lack of connections. A prefix with neither a node nor a connection keeps the no-connection skip, and the cookie-auth skip is unchanged.\n",
+  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.76",
+  "publishedAt": "2026-12-04T06:58:34Z"
 }
