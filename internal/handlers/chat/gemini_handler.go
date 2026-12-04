@@ -277,7 +277,8 @@ func (h *ChatHandler) refreshOAuthTokenIfExpired(connectionID, currentToken stri
 	// own credential, and on failure each caller keeps the token it arrived
 	// with.
 	projectID := ""
-	outcome := oauth.RunRefresh(connectionID,
+	outcome := oauth.RunRefreshDeferred(connectionID,
+		oauth.RefreshDeferralEnabled(),
 		func() (bool, error) {
 			needs, pid, rerr := h.oauthRefreshNeeded(connectionID)
 			projectID = pid
@@ -314,10 +315,6 @@ func (h *ChatHandler) refreshOAuthTokenIfExpired(connectionID, currentToken stri
 	//      it, so substituting the stored accessToken would sign every
 	//      healthy connection with the wrong secret.
 	//
-	// The two are told apart by comparing the stored accessToken against the
-	// caller's own credential: a difference means someone refreshed while we
-	// queued, an identical value means the caller already holds the current
-	// credential.
 	// The two are told apart by comparing the stored accessToken against the
 	// caller's own credential: a difference means someone refreshed while we
 	// queued, an identical value means the caller already holds the current
