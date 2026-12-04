@@ -1,21 +1,21 @@
 {
-  "latestVersion": "1.5.79",
+  "latestVersion": "1.5.80",
   "downloadUrl": "",
   "downloadUrls": {
-    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.79/zrouterx-linux-amd64",
-    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.79/zrouterx-linux-arm64",
-    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.79/zrouterx-darwin-amd64",
-    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.79/zrouterx-darwin-arm64",
-    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.79/zrouterx-windows-amd64.exe"
+    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.80/zrouterx-linux-amd64",
+    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.80/zrouterx-linux-arm64",
+    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.80/zrouterx-darwin-amd64",
+    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.80/zrouterx-darwin-arm64",
+    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.80/zrouterx-windows-amd64.exe"
   },
   "sha256s": {
-    "darwin_amd64": "d91b94b86522b245faefd48189471948a71e03e8cf128490c75b48705fc4c4da",
-    "darwin_arm64": "74accda60fa2ca43d00657a2a480f7729098270b9596b40fd01962cccaa77640",
-    "linux_amd64": "2e6330a2a7627c898586bcb784be3693de66f4dbec3dc62d5b0a283a2319190d",
-    "linux_arm64": "5a72ab789e6c6a4d039652af19117532830a78ff857f851b58b4a4a9ed45119f",
-    "windows_amd64": "6c7a00eaecdd8248a8d530b9932c04c713588b58a124162870fe79c0fe88683e"
+    "darwin_amd64": "7433840ba4105eae2795fa911de4cca05dc3fdbf49a0de96a5b1097590c27723",
+    "darwin_arm64": "e941dcac35f61885233c8e11be46590aba4eee65e45db46b97fe0c21c42b00b8",
+    "linux_amd64": "93f15d9da52f95a9a3d5e5e384256b661f5c0d03f62ce85258e415958ed7dec6",
+    "linux_arm64": "999e3f244dafe5bacb468a08393f8f982834f1a5ccb1496319cda533bb340b94",
+    "windows_amd64": "1da23e34a6ba832f9614595e1d97019f30a7339ee655e461dc8f6af57a4c899b"
   },
-  "releaseNotes": "\n\nSmall release carrying the Requests-by-provider chart follow-up that landed after the v1.5.78 tag (the provider-name label fix itself shipped in v1.5.78).\n\n### Fixed\n- **Requests by provider chart minimum height** — the chart now keeps at least 280px of height, so the provider-name labels rendered above the bars stay inside the card even on short ranges.\n",
-  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.79",
-  "publishedAt": "2026-12-04T09:08:43Z"
+  "releaseNotes": "\n\nTest Accounts: find dead provider accounts from the dashboard instead of\nguessing from the connection probe, which only reads the model list and can\nnever see an empty balance.\n\n### Added\n- **Test Accounts on the provider detail page** — a \"Test Accounts\" button\n  beside \"Test Connection One-by-One\" opens a modal to pick a loaded model\n  (registry + synced catalog + custom models; free-text input when the\n  provider has no loaded model list) and dials every active connection with\n  a single 1-token Chat Completions request.\n- **`POST /api/providers/{id}/test-accounts`** — streams NDJSON verdicts\n  (`{\"result\": {...}}` per account, then a final `{\"done\": true, \"results\",\n  \"summary\"}` line) with 5 workers and a 30s per-account timeout, honouring\n  client abort. Statuses: OK, EMPTY (403 with a zero-balance signal),\n  KEY_INVALID (401), RATE_LIMITED (429), TIMEOUT, ERROR, NO_CREDENTIAL and\n  SKIPPED (cookie/OAuth auth is not dialled). Credentials are resolved\n  through the vault like the arena; none are logged or returned.\n- **Failures are recorded on the account row** — a failed test writes the\n  error through `RecordConnectionScopedError` (the chat pipeline's path), so\n  the account info shows the error afterwards instead of staying green.\n  Healthy accounts are untouched.\n- **Delete from the results table** — problem rows carry checkboxes\n  (EMPTY pre-checked), with a \"Delete Selected (N)\" button that deletes\n  one-by-one via `DELETE /api/connections/{id}` after confirmation, then\n  refreshes the list.\n\n### Fixed\n- **Test Accounts sweep truncated on large providers** — the NDJSON stream\n  was written concurrently from 5 workers, which raced the response\n  writer and silently dropped rows after the first few (a 950-account\n  sweep returned 1–5 rows and no `done` line). All writes are now\n  serialized under the sweep mutex; a regression test streams 60 rows\n  through a real HTTP server.\n",
+  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.80",
+  "publishedAt": "2026-12-04T22:56:18Z"
 }
