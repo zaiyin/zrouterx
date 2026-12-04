@@ -187,6 +187,11 @@ type SettingsData struct {
 	// historical byte-identical combo order. Distinct from the F3 learned caps,
 	// which clamp max_tokens rather than rerouting.
 	ContextWindowFallbackEnabled bool     `json:"contextWindowFallbackEnabled"`
+	// WeightedCredentialScheduling (B8) draws connections proportionally to an
+	// operator-assigned per-connection weight (data.scheduleWeight). Off by
+	// default = the historical egalitarian priority order; weight 0 excludes a
+	// connection from rotation; absent weight = egalitarian (weight 1).
+	WeightedCredentialScheduling bool     `json:"weightedCredentialScheduling"`
 	AutoUpdate                   bool     `json:"autoUpdate"`
 	// UpdateCheckEnabled governs the version CHECK (the dashboard banner and
 	// the background freshness ticker), not the install. Default ON — a fresh
