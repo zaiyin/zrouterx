@@ -424,6 +424,7 @@ func (h *ChatHandler) handleStreamResponse(ctx context.Context, w http.ResponseW
 				}
 			}
 		}
+		storeStreamCache(ctx, h, metrics)
 		return nil
 	}
 
@@ -505,6 +506,7 @@ func (h *ChatHandler) handleStreamResponse(ctx context.Context, w http.ResponseW
 	if usage := translator.GetStreamUsage(sessionKey); usage != nil {
 		translator.SetUsage(ctx, usage)
 	}
+	storeStreamCache(ctx, h, metrics)
 	return err
 }
 
