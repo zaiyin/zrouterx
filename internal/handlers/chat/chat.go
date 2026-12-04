@@ -22,7 +22,8 @@ import (
 	"zrouterx/proxy/internal/promptcache"
 	"zrouterx/proxy/internal/providers"
 	"zrouterx/proxy/internal/semanticcache"
-	"zrouterx/proxy/internal/thinking"
+	"	"zrouterx/proxy/internal/thinking"
+	"zrouterx/proxy/internal/tokensaver""
 	"zrouterx/proxy/internal/translator"
 	"zrouterx/proxy/internal/updater"
 )
@@ -97,6 +98,22 @@ func (h *ChatHandler) HandleChatCompletions(w http.ResponseWriter, r *http.Reque
 	// untouched. Off (or unset) the body is byte-identical to what arrived.
 	if CacheAlignEnabled() {
 		body, _ = CacheAlignTools(body)
+	}
+
+	// Tool-catalog compression (B3, default OFF): strip long descriptions,
+	// examples and schema prose from the tools array while keeping every tool
+	// present and every constraint (enum/default/required/const/$ref) intact, so
+	// a 50-tool catalog stops costing a large token prefix on every turn. Off
+	// (or unset) the body is byte-identical to what arrived.
+	if tokensaver.ShrinkEnabled() {
+		var payload map[string]any
+		if err := json.Unmarshal(body, &payload); err == nil && payload != nil {
+			if shrunk := tokensaver.ShrinkToolCatalog(payload, true); shrunk != nil {
+				if reb, err := json.Marshal(shrunk); err == nil {
+					body = reb
+				}
+			}
+		}
 	}
 
 	ctx := handlerutil.WithSessionID(r.Context(), handlerutil.ExtractSessionID(r))
