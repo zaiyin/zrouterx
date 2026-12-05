@@ -1,21 +1,21 @@
 {
-  "latestVersion": "1.5.81",
+  "latestVersion": "1.5.82",
   "downloadUrl": "",
   "downloadUrls": {
-    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.81/zrouterx-linux-amd64",
-    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.81/zrouterx-linux-arm64",
-    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.81/zrouterx-darwin-amd64",
-    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.81/zrouterx-darwin-arm64",
-    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.81/zrouterx-windows-amd64.exe"
+    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.82/zrouterx-linux-amd64",
+    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.82/zrouterx-linux-arm64",
+    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.82/zrouterx-darwin-amd64",
+    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.82/zrouterx-darwin-arm64",
+    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.82/zrouterx-windows-amd64.exe"
   },
   "sha256s": {
-    "darwin_amd64": "dc822844367add91971856a52ff9d8f328e89b691aaf836d47baebc92836f83e",
-    "darwin_arm64": "fd6549e6154e694687dcc758f79dc455d4484af031cac0ceca2a091629816221",
-    "linux_amd64": "d0d4054b0795856633b365c8537922f13ebe23be61f6c7715b7ac8fa4c60bd0b",
-    "linux_arm64": "6c1d334c6670ae2a11bba7989a2c9243846583aa2e3716cf1ed10b8921f0ef9e",
-    "windows_amd64": "9f6b32ded9667007e7545dd0915c3970924e3bad3702b22737dba3f227681684"
+    "darwin_amd64": "5a175fb9549452f519109ce96e74efd3b4588a15d7ef9186c69b9e0761718b08",
+    "darwin_arm64": "8d8e1223307a611a96c66d30995222aec3c1d02661580176643bebca072b1e80",
+    "linux_amd64": "d805ec7e807e4ab83c760868e6a3de162b86d0eab453d208ff275389debf8152",
+    "linux_arm64": "62a521a815dabf6fefa917d255ffda4671b24b25df95698863f28a3dfd79c84c",
+    "windows_amd64": "56b7d7830c6980c60135279090bde65a248c24fa90329285313204ac1fc400c2"
   },
-  "releaseNotes": "\n\nLight mode + accent color choice. Dark stays the default; the dashboard can\nnow go bright, and the accent can be picked — without touching the dark theme\nan untouched install already has.\n\n### Added\n- **Light mode** — the glyph light palette (`#f6f6f3` paper) that already\n  lived in the token system is now one toggle away: the sun/moon item in the\n  TopBar account menu, and a Dark/Light segmented control in Settings >\n  Display. Stored per browser (`zrouterx-theme`), applied before first paint\n  so a stored light preference never flashes dark, and never follows the OS\n  preference — dark is the default until the operator changes it.\n- **Accent color choice (Settings > Display)** — five bright presets (blue,\n  green, violet, orange, pink) plus a free color picker (`<input\n  type=\"color\">`) and a Default reset. The accent rebinds the primary tokens\n  (`--9x-accent`, `--app-primary`, `--app-info`) in BOTH themes, so primary\n  buttons, links, active states and highlights follow it in dark and in\n  light; the hover tone is mixed toward white in dark mode and toward black\n  in light mode, and the text ink on accent fills is derived from the\n  accent's own luminance (near-black above the 0.18 split, white below).\n- **`web/src/lib/themePrefs.ts`** — the mode + accent preference module the\n  TopBar toggle, `main.ts` boot and the Settings picker all share, with unit\n  tests for color normalization, ink derivation, hover mixing and\n  persistence. The index.html pre-paint script applies the stored mode +\n  accent with the same values.\n",
-  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.81",
-  "publishedAt": "2026-12-04T23:18:52Z"
+  "releaseNotes": "\n\nDatabase restore is now fail-safe: a wrong-format file is refused before\nanything is wiped, and every real restore first snapshots the live database\nso it can always be undone. This closes the hole that emptied a live gateway\nwhen a DreamPress pool file (`accounts` + `router` keys, no backup\ncollections) was restored through Settings > Database.\n\n### Added\n- **Pre-restore backup** — every real (non-dry-run) database restore first\n  snapshots the live SQLite database to a `pre-restore-YYYYMMDD-HHMMSS.sqlite`\n  file next to it, using the same `VACUUM INTO` pass as the pre-migration\n  backup, so the snapshot holds the WAL's recent writes too. The snapshot\n  path is reported in the import result (`preRestoreBackup`) so the dashboard\n  can show the operator how to undo the restore. A dry run writes no\n  snapshot, and a snapshot that cannot be written refuses the import rather\n  than wiping without a way back.\n- **`Repo.BackupDatabase`, `Repo.DatabaseFilePath`, `db.PreRestoreBackupPath`**\n  — the exported helpers behind the snapshot: the `VACUUM INTO` pass, the\n  live file resolved from the connection itself (`PRAGMA database_list`),\n  and the stamped snapshot name mirroring `pre-vault-`.\n\n### Fixed\n- **Restore format validation** — the import now rejects a payload that is\n  not a ZRouterX database backup before the wipe transaction starts, on the\n  JSON lane, the zip lane, and the CLI JSON importer alike. A genuine export\n  always carries the collection keys (`providerConnections`, `providerNodes`,\n  `proxyPools`, `apiKeys`, `combos`), even when empty, so the check tests\n  for their presence — not their row count — and rejects a present key\n  whose value is not an array. A refused file names the keys it found\n  (e.g. `not a ZRouterX database backup: ... (file has: accounts, router)`),\n  and no table is touched.\n",
+  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.82",
+  "publishedAt": "2026-12-05T13:12:37Z"
 }
