@@ -14,6 +14,22 @@ Release history up to the fork point is archived in the upstream repo's
   the pending-fragment splice now lands under this Unreleased heading instead
   of above the file title.
 
+## [v1.5.84] - 2026-12-06
+
+Provider pages that showed zero models now list them: the frontend catalog
+gains Gemini Free (6 models), CCode (17) and DeepAI Free (11), plus 51 more
+models across 18 other providers that the backend already knew. Proxy pools
+get a bindings view — the "N bound" badge opens a modal listing every
+account pinned to the pool, with per-row Unbind and Unbind all — and the
+bindings endpoints are now reachable on the production router (they
+previously answered 404). Media provider pages list their models again
+(veoaifree-web shows veo, seedance and nano-banana), and the Example Run
+now uses a live valid API key instead of a stale stored one. Arena AI is
+fixed two ways: the executor sends modality "chat" instead of "text", which
+the upstream schema rejected with HTTP 400, and the Check button now
+validates the pasted token's expiry instead of running a generic probe that
+could never pass.
+
 ## [v1.5.83] - 2026-12-06
 
 All Telegram buttons and links are gone from the dashboard, and the login
