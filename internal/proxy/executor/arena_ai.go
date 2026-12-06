@@ -121,7 +121,11 @@ func ForwardArenaAI(w http.ResponseWriter, req *Request) error {
 		"userMessageId":   userMsgID,
 		"modelAMessageId": modelMsgID,
 		"userMessage":     map[string]any{"content": prompt, "experimental_attachments": []any{}},
-		"modality":        "text",
+		// "text" is not a valid modality: the upstream Zod schema only
+		// accepts 'auto' | 'chat' | 'webdev' | 'search' | 'image' | 'p2l' |
+		// 'video' | 'audio' (live HTTP 400, 2026-12-06). A plain text chat
+		// prompt is a "chat" evaluation.
+		"modality": "chat",
 	}
 	payloadBytes, err := json.Marshal(payload, json.Deterministic(true))
 	if err != nil {

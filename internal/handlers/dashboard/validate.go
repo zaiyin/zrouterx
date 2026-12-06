@@ -472,6 +472,8 @@ func validateProviderKey(ctx context.Context, provider string, cfg providers.Pro
 		return validateDeepSeekWeb(ctx, apiKey, psd)
 	case "gemini-web":
 		return validateGeminiWeb(ctx, apiKey)
+	case "arena-ai":
+		return validateArenaAI(ctx, apiKey)
 	case "qoder", "qoder-cn":
 		return validateQoder(ctx, provider, apiKey, psd)
 	case "runcrate":

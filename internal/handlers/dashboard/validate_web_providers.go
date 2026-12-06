@@ -5,11 +5,13 @@ package dashboard
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"zrouterx/proxy/internal/proxy/executor"
 )
@@ -238,4 +240,98 @@ func geminiWebProbeHeaders(cookie string) map[string]string {
 		headers["Authorization"] = auth
 	}
 	return headers
+}
+
+// validateArenaAI checks a pasted arena.ai user token without any network
+// call: arena.ai has no cheap read-only endpoint, and a probe that opened
+// an evaluation would spend a turn (and risk the 429 the model test already
+// hits) just to test a credential.
+//
+// The credential is a Supabase access_token JWT (the site's own session
+// token, ~20 minutes of life), pasted bare or as evaluation_session=<token>.
+// A JWT whose exp claim is still in the future is the most Check can prove
+// offline; a live turn (Check All Models) is what proves the token is
+// accepted by the evaluation endpoint.
+func validateArenaAI(_ context.Context, apiKey string) validateOutcome {
+	token := extractArenaAIToken(apiKey)
+	if token == "" {
+		return validateOutcome{supported: true,
+			message: "Paste your arena.ai user token or evaluation_session cookie — no token value found"}
+	}
+	exp, ok := arenaAIJWTExpiry(token)
+	if !ok {
+		return validateOutcome{supported: true,
+			message: "This does not look like an arena.ai user token — paste the bare access_token JWT, or evaluation_session=<token>"}
+	}
+	if exp == 0 {
+		return validateOutcome{supported: true,
+			message: "This token carries no expiry (exp) claim — re-copy the access_token from a signed-in arena.ai tab"}
+	}
+	// The Supabase session token lives ~20 minutes; a token this close to
+	// expiry dies before the operator finishes the form.
+	if time.Now().Add(30*time.Second).Unix() >= exp {
+		return validateOutcome{supported: true,
+			message: "Arena AI user token is expired — re-authenticate on arena.ai and paste a fresh token"}
+	}
+	return validateOutcome{valid: true, supported: true}
+}
+
+// extractArenaAIToken pulls the bearer value out of the two shapes the Add
+// Connection form accepts, mirroring the executor's split in ForwardArenaAI:
+// a bare token rides as-is, a Cookie header contributes its
+// evaluation_session segment.
+func extractArenaAIToken(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if strings.Contains(raw, "evaluation_session=") {
+		for _, segment := range strings.Split(raw, ";") {
+			if value, ok := strings.CutPrefix(strings.TrimSpace(segment), "evaluation_session="); ok {
+				return strings.TrimSpace(value)
+			}
+		}
+	}
+	if strings.Contains(raw, ";") {
+		// A multi-cookie header with no evaluation_session segment carries
+		// nothing the evaluation endpoint accepts.
+		return ""
+	}
+	return raw
+}
+
+// arenaAIJWTExpiry decodes the exp claim of a JWT without verifying its
+// signature: Check only needs to know whether the session is still alive,
+// and the signature is the upstream's business. It reports ok=false for
+// anything that is not a three-segment base64url JWT with a JSON payload.
+// A missing exp claim reports exp=0 with ok=true so the caller can name it.
+func arenaAIJWTExpiry(token string) (exp int64, ok bool) {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return 0, false
+	}
+	payload, err := decodeArenaAIJWTSegment(parts[1])
+	if err != nil {
+		return 0, false
+	}
+	var claims struct {
+		Exp float64 `json:"exp"`
+	}
+	if err := json.Unmarshal(payload, &claims); err != nil {
+		return 0, false
+	}
+	return int64(claims.Exp), true
+}
+
+// decodeArenaAIJWTSegment decodes one base64url JWT segment, tolerating the
+// padding a pasted token sometimes carries.
+func decodeArenaAIJWTSegment(segment string) ([]byte, error) {
+	if decoded, err := base64.RawURLEncoding.DecodeString(segment); err == nil {
+		return decoded, nil
+	}
+	padded := segment
+	if m := len(padded) % 4; m != 0 {
+		padded += strings.Repeat("=", 4-m)
+	}
+	return base64.URLEncoding.DecodeString(padded)
 }

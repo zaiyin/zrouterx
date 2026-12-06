@@ -3,12 +3,16 @@
 package dashboard
 
 import (
+	"context"
+	"encoding/base64"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	json "encoding/json/v2"
 
+	"zrouterx/proxy/internal/providers"
 	"zrouterx/proxy/internal/proxy/executor"
 )
 
@@ -379,4 +383,68 @@ func quoteJSON(s string) string {
 		panic(err)
 	}
 	return string(encoded)
+}
+
+// arenaAIJWT builds a three-segment unsigned JWT carrying the given exp
+// claim. Check never verifies the signature, so the test token needs
+// structure, not a signature.
+func arenaAIJWT(t *testing.T, exp int64) string {
+	t.Helper()
+	header := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"ES256","typ":"JWT"}`))
+	payload := base64.RawURLEncoding.EncodeToString(mustMarshalJSON(map[string]any{"exp": exp}))
+	return header + "." + payload + ".sig"
+}
+
+func TestValidateArenaAI(t *testing.T) {
+	now := time.Now().Unix()
+	live := arenaAIJWT(t, now+600)
+	expired := arenaAIJWT(t, now-600)
+	aboutToExpire := arenaAIJWT(t, now+10)
+	noExp := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"ES256","typ":"JWT"}`)) + "." +
+		base64.RawURLEncoding.EncodeToString([]byte(`{}`)) + ".sig"
+
+	tests := []struct {
+		name      string
+		input     string
+		wantValid bool
+		wantMsg   string // substring of the message, "" skips the check
+	}{
+		{name: "live JWT is valid", input: live, wantValid: true},
+		{name: "evaluation_session form is valid", input: "evaluation_session=" + live, wantValid: true},
+		{name: "full cookie header is valid", input: "foo=bar; evaluation_session=" + live + "; agentic_session=" + live, wantValid: true},
+		{name: "expired JWT is rejected", input: expired, wantValid: false, wantMsg: "expired"},
+		{name: "JWT expiring within tolerance is rejected", input: aboutToExpire, wantValid: false, wantMsg: "expired"},
+		{name: "not a JWT is rejected", input: "not-a-token", wantValid: false, wantMsg: "does not look like"},
+		{name: "three random segments are rejected", input: "a.b.c", wantValid: false, wantMsg: "does not look like"},
+		{name: "JWT without exp is rejected", input: noExp, wantValid: false, wantMsg: "no expiry"},
+		{name: "empty token is rejected", input: "", wantValid: false, wantMsg: "no token value"},
+		{name: "cookie header without evaluation_session is rejected", input: "foo=bar; baz=qux", wantValid: false, wantMsg: "no token value"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := validateArenaAI(context.Background(), tt.input)
+			if !out.supported {
+				t.Fatalf("supported = false, want true")
+			}
+			if out.valid != tt.wantValid {
+				t.Errorf("valid = %v, want %v (message %q)", out.valid, tt.wantValid, out.message)
+			}
+			if tt.wantMsg != "" && !strings.Contains(out.message, tt.wantMsg) {
+				t.Errorf("message = %q, want it to contain %q", out.message, tt.wantMsg)
+			}
+		})
+	}
+}
+
+func TestValidateProviderKeyDispatchesArenaAI(t *testing.T) {
+	// A live JWT must validate through the public entry point, proving the
+	// arena-ai case exists: without it the generic probe would dial the
+	// create-evaluation URL (the testnet seal fails that dial) and the
+	// outcome would be invalid.
+	cfg := providers.KnownProviders["arena-ai"]
+	out := validateProviderKey(context.Background(), "arena-ai", cfg, arenaAIJWT(t, time.Now().Unix()+600), nil)
+	if !out.supported || !out.valid {
+		t.Errorf("validateProviderKey(arena-ai, live JWT) = %+v, want valid", out)
+	}
 }
