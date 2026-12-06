@@ -82,6 +82,16 @@ const (
 	// way as the reference buildAntigravityUserAgent:
 	// "antigravity/<version> darwin/arm64".
 	AntigravityImageUserAgent = "antigravity/" + AntigravityImageIDEVersion + " darwin/arm64"
+	// CodebuddyIntlVersion is the codebuddy.ai CLI build upstream uses for
+	// its unified intl identity. ZRouterX deliberately keeps the real IDE
+	// 4.12.1 identity (9capn port) on chat/billing surfaces; these constants
+	// remain for surfaces/tests that reference the upstream CLI identity.
+	// CN keeps its own build (codebuddyCLIVersion in the executor package)
+	// because Tencent ships it separately.
+	CodebuddyIntlVersion = "2.175.0"
+	// CodebuddyIntlUserAgent is the upstream intl CLI User-Agent string
+	// derived from CodebuddyIntlVersion.
+	CodebuddyIntlUserAgent = "CLI/" + CodebuddyIntlVersion + " CodeBuddy/" + CodebuddyIntlVersion
 )
 
 // resolveGrokCLIVersion reads the GROK_CLI_VERSION startup override

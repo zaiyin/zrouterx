@@ -406,6 +406,8 @@ func codebuddyHeaders(req *Request, cfg *providers.ProviderConfig, body []byte) 
 		// cannot be synthesized — a fabricated value would be worse
 		// than none, so it is deliberately left out; the header set
 		// above is everything the gateway can honestly derive.
+		h["X-Agent-Type"] = "main"
+		h["X-Agent-Runtime"] = "other"
 	}
 	if req != nil && strings.HasPrefix(req.APIKey, "ck_") {
 		h["Authorization"] = "Bearer " + req.APIKey
