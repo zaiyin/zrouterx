@@ -4,7 +4,7 @@
   import { t } from '../../lib/i18n.svelte'
   import { onMount, onDestroy } from 'svelte'
   import { buildTTSBody, buildTTSCurl, getTTSAudioExtension, pcmToWavBlob, GEMINI_TTS_LANGUAGES, type TTSAudioExtension, type TTSResponseFormat } from '../../lib/ttsPlayground'
-  import { api, getStoredAPIKey, type APIKey, type ProviderConnection } from '../../api/client'
+  import { api, resolveExampleApiKey, getStoredAPIKey, type APIKey, type ProviderConnection } from '../../api/client'
   import { copyToClipboard } from '../../lib/clipboard'
   import { getModelKind, getModelsByProviderId } from '../../lib/models'
   import { TTS_PROVIDER_CONFIG } from '../../lib/ttsProviders'
@@ -50,7 +50,7 @@
     ]
   )
   let responseExample = $derived(providerId === 'gemini' ? '// Audio will appear here after running.\n// JSON (Base64) returns WAV audio:\n{\n  "format": "wav",\n  "audio": "UklGR..."\n}' : DEFAULT_TTS_RESPONSE_EXAMPLE)
-  let availableVoices = $derived(config.voicesPerModel && config.voiceKey ? getModelsByProviderId(config.voiceKey).filter((m) => getModelKind(m) === 'tts').map((m) => ({ id: m.id, name: m.name || m.id })) : countryVoices)
+  let availableVoices = $derived(config.voicesPerModel && config.voiceKey ? getModelsByProviderId(config.voiceKey).filter((m) => getModelKind(m, 'tts') === 'tts').map((m) => ({ id: m.id, name: m.name || m.id })) : countryVoices)
 
   function clearAudio() {
     if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl)
@@ -75,17 +75,13 @@
   let tunnelEndpoint = $state('')
   let useTunnel = $state(false)
 
-  let activeApiKey = $state('')
+  // The stored browser key may be stale (e.g. a DB restore replaced the
+  // apiKeys table); only trust it while it still matches a live active key,
+  // otherwise the example request 401s on the gateway's own auth.
+  let activeApiKey = $derived(resolveExampleApiKey(getStoredAPIKey(), apiKeys))
   let connectionCount = $derived(connections.filter((c) => c.provider === providerId && c.isActive !== 0).length)
 
   onMount(() => {
-    const stored = getStoredAPIKey()
-    if (stored) {
-      activeApiKey = stored
-    } else {
-      const active = (apiKeys || []).find((k) => k.isActive !== 0 && k.key)
-      if (active?.key) activeApiKey = active.key
-    }
     if (typeof window !== 'undefined') {
       endpoint = window.location.origin
     }
@@ -97,7 +93,7 @@
     voiceId = config.defaultVoiceId || ''
 
     if (config.hasModelSelector) {
-      const models = getModelsByProviderId(config.modelKey || providerId).filter((m) => getModelKind(m) === 'tts')
+      const models = getModelsByProviderId(config.modelKey || providerId).filter((m) => getModelKind(m, 'tts') === 'tts')
       if (models.length > 0) {
         selectedModel = models[0].id
       }
@@ -114,7 +110,7 @@
     try {
       if (config.voiceSource === 'hardcoded') {
         const voiceKey = config.voiceKey || providerId
-        const voices = getModelsByProviderId(voiceKey).filter((m) => getModelKind(m) === 'tts')
+        const voices = getModelsByProviderId(voiceKey).filter((m) => getModelKind(m, 'tts') === 'tts')
         const byLangMap: Record<string, any> = {}
         for (const v of voices) {
           if (!byLangMap[v.id]) {
@@ -316,7 +312,7 @@
             bind:value={selectedModel}
             class="w-full px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary text-text-main"
           >
-            {#each getModelsByProviderId(config.modelKey || providerId).filter((m) => getModelKind(m) === 'tts') as m (m.id)}
+            {#each getModelsByProviderId(config.modelKey || providerId).filter((m) => getModelKind(m, 'tts') === 'tts') as m (m.id)}
               <option value={m.id}>{m.name || m.id}</option>
             {/each}
           </select>

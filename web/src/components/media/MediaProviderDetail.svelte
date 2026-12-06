@@ -2,9 +2,8 @@
 <!-- ZRouterX — fork of 9RouterX by yanstd888 (https://github.com/yanstd888/9routerx), maintained by zaiyin (https://github.com/zaiyin/zrouterx) -->
 <script lang="ts">
   import { t } from '../../lib/i18n.svelte'
-  import { onMount } from 'svelte'
   import { notifications } from '../../lib/notifications'
-  import { api, getStoredAPIKey, type APIKey, type ProviderConnection, type Settings } from '../../api/client'
+  import { api, resolveExampleApiKey, getStoredAPIKey, type APIKey, type ProviderConnection, type Settings } from '../../api/client'
   import { emailPrivacy, formatEmailLabel } from '../../lib/privacy'
   import { copyToClipboard } from '../../lib/clipboard'
   import { getModelKind, getModelsByProviderId, PROVIDER_ID_TO_ALIAS } from '../../lib/models'
@@ -222,7 +221,10 @@
   let customKindModels = $state<Array<{ id: string; name?: string }>>([])
   let rawModels = $derived(getModelsByProviderId(provider.id))
   let mediaModels = $derived.by(() => {
-    const builtin = rawModels.filter((m) => getModelKind(m) === kind)
+    // Kind-less builtin entries carry no kind of their own, so fall back to
+    // this page's kind — otherwise a media provider whose static catalog has
+    // no kind fields lists no models at all on its kind page.
+    const builtin = rawModels.filter((m) => getModelKind(m, kind) === kind)
     const seen = new Set(builtin.map((m) => m.id))
     return [...builtin, ...customKindModels.filter((m) => m.id && !seen.has(m.id))]
   })
@@ -364,7 +366,10 @@
   })
 
   // Example inputs & runner
-  let activeApiKey = $state('')
+  // The stored browser key may be stale (e.g. a DB restore replaced the
+  // apiKeys table); only trust it while it still matches a live active key,
+  // otherwise the example request 401s on the gateway's own auth.
+  let activeApiKey = $derived(resolveExampleApiKey(getStoredAPIKey(), apiKeys))
   let selectedConnId = $state('')
   let exampleInput = $state('')
   let exampleQuestion = $state('Does this request require urgent attention?')
@@ -435,18 +440,6 @@
     } else {
       exampleInput = 'https://example.com'
     }
-  })
-
-  $effect(() => {
-    if (apiKeys && apiKeys.length > 0) {
-      const active = apiKeys.find((k) => k.isActive === 1 && k.key)
-      if (active?.key) activeApiKey = active.key
-    }
-  })
-
-  onMount(() => {
-    const stored = getStoredAPIKey()
-    if (stored) activeApiKey = stored
   })
 
   let exampleEndpoint = $derived.by(() => {

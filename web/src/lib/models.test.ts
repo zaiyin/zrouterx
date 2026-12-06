@@ -1,7 +1,7 @@
 // 9RouterX — derived from the work of https://github.com/yanstd888/ — port and modifications by the maintainers — https://t.me/aiclub_id
 // ZRouterX — fork of 9RouterX by yanstd888 (https://github.com/yanstd888/9routerx), maintained by zaiyin (https://github.com/zaiyin/zrouterx)
 import { describe, expect, it } from 'bun:test'
-import { getModelsByProviderId, PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from './models'
+import { getModelKind, getModelsByProviderId, PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from './models'
 import { PROVIDER_CATALOG, __setProviderCatalogForTest } from './providers'
 import { parseProviderRegistry } from './providers.registry-test'
 import { readFileSync } from 'node:fs'
@@ -133,3 +133,36 @@ describe('keyless live catalogs', () => {
   })
 })
 
+
+// veoaifree-web is an image+video provider, so the media detail page filters
+// its static catalog by kind. Its entries must carry that kind explicitly:
+// without it getModelKind falls back to "llm" and the Models section renders
+// "No models registered for this kind." on both the video and image pages.
+describe('veoaifree-web static catalog kinds', () => {
+  it('marks veo and seedance as video and nano-banana as image', () => {
+    expect(getModelsByProviderId('veoaifree-web').map((m) => [m.id, getModelKind(m)])).toEqual([
+      ['veo', 'video'],
+      ['seedance', 'video'],
+      ['nano-banana', 'image'],
+    ])
+  })
+
+  it('keeps the video models on a video page and the image model on an image page', () => {
+    const models = getModelsByProviderId('veoaifree-web')
+    // MediaProviderDetail filters builtin models with the page kind as the
+    // fallback for kind-less entries, so an explicit kind must win here.
+    expect(models.filter((m) => getModelKind(m, 'video') === 'video').map((m) => m.id)).toEqual([
+      'veo',
+      'seedance',
+    ])
+    expect(models.filter((m) => getModelKind(m, 'image') === 'image').map((m) => m.id)).toEqual([
+      'nano-banana',
+    ])
+  })
+
+  it('falls back to the page kind for kind-less builtin entries', () => {
+    expect(getModelKind({ id: 'plain' }, 'video')).toBe('video')
+    expect(getModelKind({ id: 'plain', type: '' }, 'tts')).toBe('tts')
+    expect(getModelKind({ id: 'plain', kind: 'image' }, 'video')).toBe('image')
+  })
+})

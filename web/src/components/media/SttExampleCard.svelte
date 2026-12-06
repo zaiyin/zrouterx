@@ -3,7 +3,7 @@
 <script lang="ts">
   import { t } from '../../lib/i18n.svelte'
   import { onMount } from 'svelte'
-  import { api, getStoredAPIKey, type APIKey, type ProviderConnection } from '../../api/client'
+  import { api, resolveExampleApiKey, getStoredAPIKey, type APIKey, type ProviderConnection } from '../../api/client'
   import { copyToClipboard } from '../../lib/clipboard'
   import { getModelKind, getModelsByProviderId, PROVIDER_ID_TO_ALIAS } from '../../lib/models'
   import { parseCustomModelsResponse, subscribeCustomModelsChanged } from '../../lib/customModels'
@@ -17,7 +17,7 @@
 
   let { providerId, apiKeys = [], connections = [] }: Props = $props()
 
-  let builtinSttModels = $derived(getModelsByProviderId(providerId).filter((m) => getModelKind(m) === 'stt'))
+  let builtinSttModels = $derived(getModelsByProviderId(providerId).filter((m) => getModelKind(m, 'stt') === 'stt'))
   let customSttModels = $state<any[]>([])
   let sttModels = $derived([...builtinSttModels, ...customSttModels])
 
@@ -50,17 +50,13 @@
   let copiedCurl = $state(false)
   let copiedRes = $state(false)
 
-  let activeApiKey = $state('')
+  // The stored browser key may be stale (e.g. a DB restore replaced the
+  // apiKeys table); only trust it while it still matches a live active key,
+  // otherwise the example request 401s on the gateway's own auth.
+  let activeApiKey = $derived(resolveExampleApiKey(getStoredAPIKey(), apiKeys))
   let connectionCount = $derived(connections.filter((c) => c.provider === providerId && c.isActive !== 0).length)
 
   onMount(() => {
-    const stored = getStoredAPIKey()
-    if (stored) {
-      activeApiKey = stored
-    } else {
-      const active = (apiKeys || []).find((k) => k.isActive !== 0 && k.key)
-      if (active?.key) activeApiKey = active.key
-    }
     if (typeof window !== 'undefined') {
       localEndpoint = window.location.origin
     }

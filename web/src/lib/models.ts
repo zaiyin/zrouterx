@@ -5181,15 +5181,18 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
   "veoaifree-web": [
     {
       "id": "veo",
-      "name": "Veo (video)"
+      "name": "Veo (video)",
+      "kind": "video"
     },
     {
       "id": "seedance",
-      "name": "Seedance (video)"
+      "name": "Seedance (video)",
+      "kind": "video"
     },
     {
       "id": "nano-banana",
-      "name": "Nano Banana (image)"
+      "name": "Nano Banana (image)",
+      "kind": "image"
     }
   ],
   "ovh": [

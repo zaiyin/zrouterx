@@ -9,6 +9,7 @@ import {
   isUsableAPIKey,
   normalizeConnection,
   onUnauthorized,
+  resolveExampleApiKey,
   responseErrorMessage,
   type ProviderConnection,
 } from './client'
@@ -406,5 +407,40 @@ describe('testComboModels abort signal', () => {
     } finally {
       restore()
     }
+  })
+})
+
+// The media example panels send the resolved key as a Bearer token. A key
+// stored in localStorage may no longer exist in the live apiKeys table — a
+// database restore replaces the table — and sending it earns a 401
+// "Invalid API key." from the gateway's own auth, so it is only trusted
+// while it still matches a live active key.
+describe('resolveExampleApiKey', () => {
+  const liveKeys = [
+    { key: 'sk-live-first', isActive: 1 },
+    { key: 'sk-live-second', isActive: 1 },
+    { key: 'sk-disabled', isActive: 0 },
+  ]
+
+  it('prefers the stored key when it still matches a live active key', () => {
+    expect(resolveExampleApiKey('sk-live-second', liveKeys)).toBe('sk-live-second')
+  })
+
+  it('falls back to the first live active key when the stored key is stale', () => {
+    expect(resolveExampleApiKey('sk-stale-after-restore', liveKeys)).toBe('sk-live-first')
+  })
+
+  it('falls back to the first live active key when nothing is stored', () => {
+    expect(resolveExampleApiKey('', liveKeys)).toBe('sk-live-first')
+  })
+
+  it('does not trust a stored key that only matches a disabled row', () => {
+    expect(resolveExampleApiKey('sk-disabled', liveKeys)).toBe('sk-live-first')
+  })
+
+  it('returns empty when there is no live active key', () => {
+    expect(resolveExampleApiKey('sk-stale-after-restore', [{ key: 'sk-disabled', isActive: 0 }])).toBe('')
+    expect(resolveExampleApiKey('sk-stale-after-restore', [])).toBe('')
+    expect(resolveExampleApiKey('sk-stale-after-restore', undefined)).toBe('')
   })
 })

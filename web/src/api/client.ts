@@ -1644,6 +1644,21 @@ export function getStoredAPIKey(): string {
   return isUsableAPIKey(value) ? value : ''
 }
 
+// Picks the API key the media example panels should send. The browser may
+// hold a key in localStorage (`zrouterx_key`) that no longer exists in the
+// live `apiKeys` table — e.g. after a database restore replaced the table —
+// and sending it earns a 401 "Invalid API key." from the gateway's own auth.
+// Prefer the stored key only while it still matches a live active key;
+// otherwise fall back to the first live active key.
+export function resolveExampleApiKey(
+  storedKey: string,
+  apiKeys: ReadonlyArray<Pick<APIKey, 'key' | 'isActive'>> | undefined | null,
+): string {
+  const live = (apiKeys ?? []).filter((k) => k.isActive !== 0 && k.key)
+  if (storedKey && live.some((k) => k.key === storedKey)) return storedKey
+  return live[0]?.key ?? ''
+}
+
 export function getAuthHeaders(): Record<string, string> {
   const token = getStoredAPIKey()
   return {
