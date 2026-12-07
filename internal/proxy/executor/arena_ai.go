@@ -120,7 +120,39 @@ func ForwardArenaAI(w http.ResponseWriter, req *Request) error {
 		"modelAId":        targetModelAID,
 		"userMessageId":   userMsgID,
 		"modelAMessageId": modelMsgID,
-		"userMessage":     map[string]any{"content": prompt, "experimental_attachments": []any{}},
+		// A bare userMessage object is rejected for a new conversation
+		// (live HTTP 400 "'direct' mode is not allowed when starting a new
+		// conversation", 2026-12-07). The working reference (lmarena.py
+		// build_payload, same endpoint family) sends the full messages
+		// array: the user turn plus an assistant placeholder, both carrying
+		// the evaluation session id.
+		"messages": []any{
+			map[string]any{
+				"id":                      userMsgID,
+				"role":                    "user",
+				"content":                 prompt,
+				"experimental_attachments": []any{},
+				"parentMessageIds":        []any{},
+				"participantPosition":     "a",
+				"modelId":                 nil,
+				"evaluationSessionId":     sessionID,
+				"status":                  "pending",
+				"failureReason":           nil,
+			},
+			map[string]any{
+				"id":                      modelMsgID,
+				"role":                    "assistant",
+				"content":                 "",
+				"reasoning":               "",
+				"experimental_attachments": []any{},
+				"parentMessageIds":        []any{userMsgID},
+				"participantPosition":     "a",
+				"modelId":                 targetModelAID,
+				"evaluationSessionId":     sessionID,
+				"status":                  "pending",
+				"failureReason":           nil,
+			},
+		},
 		// "text" is not a valid modality: the upstream Zod schema only
 		// accepts 'auto' | 'chat' | 'webdev' | 'search' | 'image' | 'p2l' |
 		// 'video' | 'audio' (live HTTP 400, 2026-12-06). A plain text chat
