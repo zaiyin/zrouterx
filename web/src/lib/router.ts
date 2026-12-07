@@ -2,6 +2,7 @@
 // ZRouterX — fork of 9RouterX by yanstd888 (https://github.com/yanstd888/9routerx), maintained by zaiyin (https://github.com/zaiyin/zrouterx)
 export type ActiveTab =
   | 'login'
+  | 'monitoring'
   | 'endpoint'
   | 'connections'
   | 'combos'
@@ -39,6 +40,7 @@ export type ActiveTab =
 
 export const TAB_ROUTES: Record<ActiveTab, string> = {
   login: '/login',
+  monitoring: '/dashboard/monitoring',
   endpoint: '/dashboard/endpoint',
   connections: '/dashboard/providers',
   combos: '/dashboard/combos',
@@ -76,6 +78,10 @@ export const TAB_ROUTES: Record<ActiveTab, string> = {
 
 const ROUTE_TO_TAB: Record<string, ActiveTab> = {
   '/login': 'login',
+
+  // monitoring dashboard (first sidebar item)
+  '/dashboard/monitoring': 'monitoring',
+  '/monitoring': 'monitoring',
 
   // endpoint
   '/': 'endpoint',
@@ -252,6 +258,7 @@ export function pathToTab(pathname: string): ActiveTab {
     return ROUTE_TO_TAB[normalized]
   }
   if (normalized.includes('login')) return 'login'
+  if (normalized.includes('monitoring')) return 'monitoring'
   if (normalized.includes('endpoint')) return 'endpoint'
   if (normalized.includes('embedding')) return 'media-embedding'
   if (normalized.includes('image')) return 'media-image'

@@ -365,6 +365,7 @@
   })
   const pageMeta: Record<ActiveTab, { title: string; description: string }> = {
     login: { title: 'Login', description: 'Authenticate to access ZRouterX' },
+    monitoring: { title: 'Monitoring', description: 'Live overview — server, usage trend, and top providers, models, and keys' },
     endpoint: { title: 'Endpoint & Key', description: 'API endpoint and key configuration' },
     connections: { title: 'Providers & Endpoints', description: 'Manage your AI provider connections' },
     combos: { title: 'Combo & Routing', description: 'Model combos and failover strategies' },
@@ -669,6 +670,8 @@
                 {@const View = mod.default}
                 <View {combos} {connections} {providerNodes} onRefresh={loadData} bind:isCreatingOpen={isCreateComboOpen} />
               {/await}
+            {:else if activeTab === 'monitoring'}
+              <LazyView load={() => import('./components/MonitoringView.svelte')} />
             {:else if activeTab === 'analytics' || activeTab === 'usage-cache' || activeTab === 'usage-compression'}
               <!-- Cache and Compression Analytics are Usage sections (#200);
                    AnalyticsView renders all four sections under one header. -->

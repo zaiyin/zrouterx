@@ -75,6 +75,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'main',
     entries: [
+      { kind: 'link', id: 'monitoring', label: 'Monitoring', icon: 'monitoring' },
       { kind: 'link', id: 'endpoint', label: 'Endpoint & Key', icon: 'api' },
       { kind: 'link', id: 'connections', label: 'Providers', icon: 'dns' },
       { kind: 'link', id: 'combos', label: 'Combo & Vision Adapter', icon: 'layers' },
@@ -207,8 +208,8 @@ export const NAV_PRESETS: NavPresetDef[] = [
   {
     id: 'super-lite',
     label: 'Super Lite',
-    hint: 'Endpoint & Key, Providers, Combos, Usage, Settings, Security',
-    visible: ['endpoint', 'connections', 'combos', 'analytics', 'settings', 'security'],
+    hint: 'Monitoring, Endpoint & Key, Providers, Combos, Usage, Settings, Security',
+    visible: ['monitoring', 'endpoint', 'connections', 'combos', 'analytics', 'settings', 'security'],
   },
 ]
 

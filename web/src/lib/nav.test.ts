@@ -222,9 +222,9 @@ describe('sidebar arrangement', () => {
   })
 
   it('moves a row one place inside its own container', () => {
-    expect(moveNavEntry([], 'connections', -1).slice(0, 2)).toEqual(['connections', 'endpoint'])
+    expect(moveNavEntry([], 'connections', -1).slice(0, 3)).toEqual(['monitoring', 'connections', 'endpoint'])
     // Past an end: unchanged, which is what a disabled arrow relies on.
-    expect(moveNavEntry([], 'endpoint', -1).slice(0, 2)).toEqual(['endpoint', 'connections'])
+    expect(moveNavEntry([], 'monitoring', -1).slice(0, 2)).toEqual(['monitoring', 'endpoint'])
   })
 
   it('keeps an accordion whole and its children in their own container', () => {
@@ -301,6 +301,7 @@ describe('sidebar presets', () => {
     expect(navPresetHidden('simple').length).toBeGreaterThan(navPresetHidden('default').length)
     expect(navPresetHidden('super-lite').length).toBeGreaterThan(navPresetHidden('simple').length)
     expect(renderedIds({ hidden: navPresetHidden('super-lite') })).toEqual([
+      'monitoring',
       'endpoint',
       'connections',
       'combos',
