@@ -1,21 +1,21 @@
 {
-  "latestVersion": "1.5.84",
+  "latestVersion": "1.5.85",
   "downloadUrl": "",
   "downloadUrls": {
-    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.84/zrouterx-linux-amd64",
-    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.84/zrouterx-linux-arm64",
-    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.84/zrouterx-darwin-amd64",
-    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.84/zrouterx-darwin-arm64",
-    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.84/zrouterx-windows-amd64.exe"
+    "linux_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.85/zrouterx-linux-amd64",
+    "linux_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.85/zrouterx-linux-arm64",
+    "darwin_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.85/zrouterx-darwin-amd64",
+    "darwin_arm64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.85/zrouterx-darwin-arm64",
+    "windows_amd64": "https://github.com/zaiyin/zrouterx/releases/download/v1.5.85/zrouterx-windows-amd64.exe"
   },
   "sha256s": {
-    "darwin_amd64": "9455a802912c32a685844dca26291ee79a0657424050d0f6f542e6947cb295b1",
-    "darwin_arm64": "50528cc54f1c73989452c2ea477a882d613c8e22bd7fce423bf85be5461ce8fc",
-    "linux_amd64": "86fe5aef5d044ea168d806d02f5a2799aa3e01fcc6ca45f51aa991e99635dfdc",
-    "linux_arm64": "ad4b471cccc6edc949eaf7415224c73241e53f3cb226c864eeb368d2a57b128a",
-    "windows_amd64": "46199d991007ed59a88a91bd7eb6279556ab5c8dcd3bc8900149be499a13ec8f"
+    "darwin_amd64": "d26de71f0c8b4ce8f60a4218481fabda9049f65a152bb51e69e92ba309ec9c10",
+    "darwin_arm64": "cd8c16219e97c154aca1d51ed83de95c832269fcc14a9409b71f0331d4efad03",
+    "linux_amd64": "06606e0aa9808ea54de66a195bd3fbcd28e22e7a89e62452fed91a1e4475c236",
+    "linux_arm64": "ced1a5dac72db31618635362876597f863fb95387550c44391eec2712007fe23",
+    "windows_amd64": "849e560594e79bf0a9f7d858c4e2257b38eff41b91d2f7eadf3ed5ece66f9548"
   },
-  "releaseNotes": "\n\nProvider pages that showed zero models now list them: the frontend catalog\ngains Gemini Free (6 models), CCode (17) and DeepAI Free (11), plus 51 more\nmodels across 18 other providers that the backend already knew. Proxy pools\nget a bindings view — the \"N bound\" badge opens a modal listing every\naccount pinned to the pool, with per-row Unbind and Unbind all — and the\nbindings endpoints are now reachable on the production router (they\npreviously answered 404). Media provider pages list their models again\n(veoaifree-web shows veo, seedance and nano-banana), and the Example Run\nnow uses a live valid API key instead of a stale stored one. Arena AI is\nfixed two ways: the executor sends modality \"chat\" instead of \"text\", which\nthe upstream schema rejected with HTTP 400, and the Check button now\nvalidates the pasted token's expiry instead of running a generic probe that\ncould never pass.\n",
-  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.84",
-  "publishedAt": "2026-12-06T08:27:10Z"
+  "releaseNotes": "\n\nCombo models can now be reordered by typing the position number directly in\nthe editor, instead of nudging rows one step at a time. API keys gain two\nindependent controls from the 9Router Pro port: Key Limits (requests/hour\nand requests/day caps with a named HTTP 429 and Retry-After, plus live\nusage on the Endpoint page) and a rolling token quota (24h / 7d / 30d /\nAll-time windows with a Reset button, kept separate from the lifetime\nquota, with the stricter of the two winning). Prompt Injection now covers\nper-model and per-combo targets as well as global and per-key ones: each\ntarget takes one system prompt (prepend or append) or a chat script of\nuser/bot turns, stacked at most three deep with combo winning over a member\nmodel, through a wire-aware injector for OpenAI, Claude, Gemini and\nResponses formats. The dashboard gains a Monitoring page (first sidebar\nitem: live totals, server card, fastest and most-used providers, models\nand keys) and an Admin menu (security center, spam/abuse ranking with an\nIP blacklist that answers 403 before any provider call while the dashboard\nlogin stays reachable, key manager with pause/resume/reset/regenerate,\nsystem status and maintenance).\n",
+  "releaseUrl": "https://github.com/zaiyin/zrouterx/releases/tag/v1.5.85",
+  "publishedAt": "2026-12-07T02:05:10Z"
 }
