@@ -227,6 +227,15 @@ func RegisterRoutes(r chi.Router, h *DashboardHandler) {
 		// table alone would 404 the handler in production.
 		r.Patch("/keys/bulk", h.HandleBulkEditApiKeys)
 
+		// Prompt Injection per model/combo (9Router Pro Priority 3).
+		// Registered here as well as in internal/handlers/router.go (the
+		// real server) — the N14 trap: the table alone 404s in production.
+		r.Get("/prompt-injections", h.HandleListPromptInjections)
+		r.Post("/prompt-injections", h.HandleCreatePromptInjection)
+		r.Post("/prompt-injections/preview", h.HandlePreviewPromptInjections)
+		r.Put("/prompt-injections/{id}", h.HandleUpdatePromptInjection)
+		r.Delete("/prompt-injections/{id}", h.HandleDeletePromptInjection)
+
 		// F-3 Plans: reusable policy templates the keys inherit from.
 		r.Get("/plans", h.HandleListPlans)
 		r.Post("/plans", h.HandleCreatePlan)

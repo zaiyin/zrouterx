@@ -893,6 +893,12 @@ func (h *ChatHandler) tryForwardWithConnection(f forwardRequestParams) error {
 	upstreamClaude := isAnthropic || servesClaudeMessages(provider, providerCfg)
 	compressStart := time.Now()
 	pipedBody, origTokens, savedTokens, savedPct := h.applyTokenSavers(ctx, body, claudeNative, provider)
+	// Per-model / per-combo prompt injection (9Router Pro Priority 3): the
+	// third stack layer, after global and per-key. It runs here — the one
+	// choke point for single and combo attempts alike — on the pristine body
+	// each attempt starts from, so a retry or a combo failover re-resolves
+	// against the member actually being tried and never stacks a copy.
+	pipedBody = h.applyPromptInjection(ctx, pipedBody, claudeNative, provider, model, f.RequestedModel, f.ComboName)
 	compressDurMs := int(time.Since(compressStart).Milliseconds())
 	if compressDurMs <= 0 {
 		compressDurMs = 1

@@ -511,6 +511,29 @@ var goOnlyColumns = [][3]string{
 // keiRouterTables are Go-only tables for KeiRouter port features.
 var keiRouterTables = []tableDef{
 	{
+		// Prompt injections per model / per combo (9Router Pro Priority 3).
+		// A Go-only table like plans: EnsureKeiRouterTables creates it on a
+		// fresh database and on an existing one at boot, so no schema level
+		// is needed. target is stored normalized (see NormalizePromptTarget)
+		// and the unique index enforces one injection per target.
+		name: "promptInjections",
+		columns: [][2]string{
+			{"id", "TEXT PRIMARY KEY"},
+			{"targetType", "TEXT NOT NULL"},
+			{"target", "TEXT NOT NULL"},
+			{"kind", "TEXT NOT NULL DEFAULT 'system'"},
+			{"position", "TEXT NOT NULL DEFAULT 'append'"},
+			{"content", "TEXT NOT NULL DEFAULT ''"},
+			{"turns", "TEXT NOT NULL DEFAULT '[]'"},
+			{"enabled", "INTEGER NOT NULL DEFAULT 1"},
+			{"createdAt", "TEXT NOT NULL"},
+			{"updatedAt", "TEXT NOT NULL"},
+		},
+		indexes: []string{
+			"CREATE UNIQUE INDEX IF NOT EXISTS idx_pi_target ON promptInjections(targetType, target)",
+		},
+	},
+	{
 		name: "plans",
 		columns: [][2]string{
 			{"id", "TEXT PRIMARY KEY"},

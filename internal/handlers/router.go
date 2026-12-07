@@ -401,6 +401,14 @@ func SetupDashboardRoutes(r chi.Router, repo *db.Repo, chatH *chat.ChatHandler) 
 	// dashboard.RegisterRoutes (the tests-only table) because a route added
 	// there alone 404s on the real server — the N14 trap.
 	r.Get("/api/keys/{id}/token-quota-usage", dashH.HandleGetApiKeyTokenQuotaUsage)
+	// Prompt Injection per model/combo (9Router Pro Priority 3). Registered
+	// here as well as in dashboard.RegisterRoutes (the tests-only table) —
+	// the N14 trap: a route added there alone 404s on the real server.
+	r.Get("/api/prompt-injections", dashH.HandleListPromptInjections)
+	r.Post("/api/prompt-injections", dashH.HandleCreatePromptInjection)
+	r.Post("/api/prompt-injections/preview", dashH.HandlePreviewPromptInjections)
+	r.Put("/api/prompt-injections/{id}", dashH.HandleUpdatePromptInjection)
+	r.Delete("/api/prompt-injections/{id}", dashH.HandleDeletePromptInjection)
 	r.Get("/api/keys/{id}/models", dashH.HandleGetApiKeyModels)
 	r.Put("/api/keys/{id}/models", dashH.HandleSetApiKeyModels)
 	// FASE 10.3 per-key model visibility. Registered here as well as in

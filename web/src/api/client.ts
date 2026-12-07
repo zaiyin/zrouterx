@@ -1,5 +1,39 @@
 // 9RouterX — ported & modified by https://github.com/yanstd888/ — https://t.me/aiclub_id
 // ZRouterX — fork of 9RouterX by yanstd888 (https://github.com/yanstd888/9routerx), maintained by zaiyin (https://github.com/zaiyin/zrouterx)
+export interface PromptScriptTurn {
+  role: string
+  content: string
+}
+
+export interface PromptInjection {
+  id: string
+  targetType: 'model' | 'combo'
+  target: string
+  kind: 'system' | 'script'
+  position: 'prepend' | 'append'
+  content: string
+  turns?: PromptScriptTurn[]
+  enabled: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PromptInjectionLayer {
+  source: 'global' | 'key' | 'target'
+  targetType?: string
+  target?: string
+  kind: string
+  position?: string
+  content?: string
+  turns?: PromptScriptTurn[]
+  enabled: boolean
+}
+
+export interface PromptInjectionPreview {
+  model: string
+  layers: PromptInjectionLayer[]
+}
+
 export interface DatabaseStats {
   databaseSizeBytes: number
   reclaimableBytes: number
@@ -2266,6 +2300,31 @@ export const api = {
   deleteCombo: (id: string) =>
     request<{ success: boolean }>(`/api/combos/${encodeURIComponent(id)}`, {
       method: 'DELETE',
+    }),
+  // Prompt Injection per model/combo (9Router Pro Priority 3).
+  getPromptInjections: async () => {
+    const res = await request<{ injections: PromptInjection[] }>('/api/prompt-injections')
+    return res.injections || []
+  },
+  createPromptInjection: (payload: Partial<PromptInjection>) =>
+    request<{ injection: PromptInjection }>('/api/prompt-injections', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updatePromptInjection: (id: string, payload: Partial<PromptInjection>) =>
+    request<{ injection: PromptInjection }>(`/api/prompt-injections/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deletePromptInjection: (id: string) =>
+    request<{ deleted: boolean }>(`/api/prompt-injections/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  /** Preview the injection stack for one model + key. Sends no request upstream. */
+  previewPromptInjections: (payload: { model: string; keyId?: string; comboName?: string }) =>
+    request<PromptInjectionPreview>('/api/prompt-injections/preview', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
   /** Dry-run a rule list: what it would add, remove and own. Writes nothing. */
   previewComboRules: (id: string, matchRules: SmartRule[]) =>

@@ -375,6 +375,7 @@
     analytics: { title: 'Usage & Analytics', description: 'Monitor your API usage, token consumption, and request logs' },
     quota: { title: 'Quota Tracker', description: 'Track and manage your API quota limits' },
     'token-saver': { title: 'Token Saver', description: 'Compress prompts and outputs to save tokens' },
+    'prompt-injection': { title: 'Prompt Injection', description: 'Per-model and per-combo system prompts and chat scripts' },
     'cli-tools': { title: 'CLI Tools', description: 'Configure CLI tools and API keys' },
     'media-embedding': { title: 'Embedding Models', description: 'Vector embeddings and semantic retrieval' },
     'media-image': { title: 'Text to Image', description: 'Image generation and transformation models' },
@@ -676,6 +677,8 @@
               <LazyView load={() => import('./components/QuotaTrackerView.svelte')} {connections} />
             {:else if activeTab === 'token-saver'}
               <LazyView load={() => import('./components/TokenSaverView.svelte')} {settings} onRefresh={loadData} />
+            {:else if activeTab === 'prompt-injection'}
+              <LazyView load={() => import('./components/PromptInjectionView.svelte')} {combos} {apiKeys} />
             {:else if activeTab === 'cli-tools'}
               <LazyView load={() => import('./components/CliToolsView.svelte')} {apiKeys} onRefresh={loadData} />
             {:else if activeTab === 'media-embedding'}

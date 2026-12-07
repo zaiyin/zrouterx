@@ -240,6 +240,33 @@ type Combo struct {
 	BudgetPeriod      string `json:"budgetPeriod,omitempty"`
 }
 
+// PromptInjection is one per-model or per-combo prompt injection (9Router Pro
+// Priority 3). One row = one target = one injection: either a single system
+// prompt (Kind "system", Position "prepend"|"append") or a chat script (Kind
+// "script", Turns as fake history). Target is stored normalized
+// (trimmed, lower-cased) so "Gretonger" and "gretonger" are one target; the
+// (TargetType, Target) pair is unique — a target never holds two injections.
+type PromptInjection struct {
+	ID         string             `json:"id"`
+	TargetType string             `json:"targetType"` // "model" | "combo"
+	Target     string             `json:"target"`     // normalized model/combo name
+	Kind       string             `json:"kind"`       // "system" | "script"
+	Position   string             `json:"position"`   // "prepend" | "append" (system only)
+	Content    string             `json:"content"`    // system prompt text (system kind)
+	Turns      []PromptScriptTurn `json:"turns,omitempty"`
+	Enabled    bool               `json:"enabled"`
+	CreatedAt  string             `json:"createdAt"`
+	UpdatedAt  string             `json:"updatedAt"`
+}
+
+// PromptScriptTurn is one fake-history turn of a chat-script injection.
+// Role is "user" or "assistant" ("model" is accepted on input and stored as
+// "assistant"); anything else is rejected at the handler boundary.
+type PromptScriptTurn struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
 // DashboardToken is one operator-minted dashboard access token (N5 RBAC).
 // The hashes never leave the database: ListDashboardTokens projects the
 // public fields only, and the plaintext is shown exactly once, at mint time.
