@@ -14,6 +14,16 @@ Release history up to the fork point is archived in the upstream repo's
   the pending-fragment splice now lands under this Unreleased heading instead
   of above the file title.
 
+## [v1.5.86] - 2026-12-07
+
+Arena-ai answers again after the live 400: the executor now sends the full
+messages array for a new direct conversation — the user turn plus an
+assistant placeholder, both carrying the evaluation session id — instead of
+the bare userMessage object upstream started rejecting ("'direct' mode is
+not allowed when starting a new conversation"). Verified against a mock
+upstream: the captured body carries the reference shape and the gateway
+answers 200. Live proof against arena.ai itself is still owed.
+
 ## [v1.5.85] - 2026-12-07
 
 Combo models can now be reordered by typing the position number directly in
