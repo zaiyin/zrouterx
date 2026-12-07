@@ -14,6 +14,26 @@ Release history up to the fork point is archived in the upstream repo's
   the pending-fragment splice now lands under this Unreleased heading instead
   of above the file title.
 
+## [v1.5.85] - 2026-12-07
+
+Combo models can now be reordered by typing the position number directly in
+the editor, instead of nudging rows one step at a time. API keys gain two
+independent controls from the 9Router Pro port: Key Limits (requests/hour
+and requests/day caps with a named HTTP 429 and Retry-After, plus live
+usage on the Endpoint page) and a rolling token quota (24h / 7d / 30d /
+All-time windows with a Reset button, kept separate from the lifetime
+quota, with the stricter of the two winning). Prompt Injection now covers
+per-model and per-combo targets as well as global and per-key ones: each
+target takes one system prompt (prepend or append) or a chat script of
+user/bot turns, stacked at most three deep with combo winning over a member
+model, through a wire-aware injector for OpenAI, Claude, Gemini and
+Responses formats. The dashboard gains a Monitoring page (first sidebar
+item: live totals, server card, fastest and most-used providers, models
+and keys) and an Admin menu (security center, spam/abuse ranking with an
+IP blacklist that answers 403 before any provider call while the dashboard
+login stays reachable, key manager with pause/resume/reset/regenerate,
+system status and maintenance).
+
 ## [v1.5.84] - 2026-12-06
 
 Provider pages that showed zero models now list them: the frontend catalog
