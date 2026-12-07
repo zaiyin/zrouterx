@@ -3,6 +3,7 @@
 export type ActiveTab =
   | 'login'
   | 'monitoring'
+  | 'admin'
   | 'endpoint'
   | 'connections'
   | 'combos'
@@ -41,6 +42,7 @@ export type ActiveTab =
 export const TAB_ROUTES: Record<ActiveTab, string> = {
   login: '/login',
   monitoring: '/dashboard/monitoring',
+  admin: '/dashboard/admin',
   endpoint: '/dashboard/endpoint',
   connections: '/dashboard/providers',
   combos: '/dashboard/combos',
@@ -82,6 +84,10 @@ const ROUTE_TO_TAB: Record<string, ActiveTab> = {
   // monitoring dashboard (first sidebar item)
   '/dashboard/monitoring': 'monitoring',
   '/monitoring': 'monitoring',
+
+  // admin menu (first item of Advanced Features)
+  '/dashboard/admin': 'admin',
+  '/admin': 'admin',
 
   // endpoint
   '/': 'endpoint',
@@ -259,6 +265,7 @@ export function pathToTab(pathname: string): ActiveTab {
   }
   if (normalized.includes('login')) return 'login'
   if (normalized.includes('monitoring')) return 'monitoring'
+  if (normalized.includes('/admin') || normalized.includes('dashboard/admin')) return 'admin'
   if (normalized.includes('endpoint')) return 'endpoint'
   if (normalized.includes('embedding')) return 'media-embedding'
   if (normalized.includes('image')) return 'media-image'

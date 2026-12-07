@@ -366,6 +366,7 @@
   const pageMeta: Record<ActiveTab, { title: string; description: string }> = {
     login: { title: 'Login', description: 'Authenticate to access ZRouterX' },
     monitoring: { title: 'Monitoring', description: 'Live overview — server, usage trend, and top providers, models, and keys' },
+    admin: { title: 'Admin', description: 'Security center, spam & abuse, API keys, system status, and maintenance' },
     endpoint: { title: 'Endpoint & Key', description: 'API endpoint and key configuration' },
     connections: { title: 'Providers & Endpoints', description: 'Manage your AI provider connections' },
     combos: { title: 'Combo & Routing', description: 'Model combos and failover strategies' },
@@ -672,6 +673,8 @@
               {/await}
             {:else if activeTab === 'monitoring'}
               <LazyView load={() => import('./components/MonitoringView.svelte')} />
+            {:else if activeTab === 'admin'}
+              <LazyView load={() => import('./components/AdminView.svelte')} {apiKeys} onRefresh={loadData} onNavigate={(next: ActiveTab) => navigate(next)} />
             {:else if activeTab === 'analytics' || activeTab === 'usage-cache' || activeTab === 'usage-compression'}
               <!-- Cache and Compression Analytics are Usage sections (#200);
                    AnalyticsView renders all four sections under one header. -->
