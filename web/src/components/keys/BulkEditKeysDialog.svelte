@@ -32,6 +32,8 @@
   let rateLimitRpm = $state('')
   let rateLimitTpm = $state('')
   let rateLimitConcurrency = $state('')
+  let rateLimitRph = $state('')
+  let rateLimitRpd = $state('')
   let queueTimeoutMs = $state('')
   let limitMicros = $state('')
   let limitTokens = $state('')
@@ -58,6 +60,8 @@
       rateLimitRpm = ''
       rateLimitTpm = ''
       rateLimitConcurrency = ''
+      rateLimitRph = ''
+      rateLimitRpd = ''
       queueTimeoutMs = ''
       limitMicros = ''
       limitTokens = ''
@@ -86,6 +90,8 @@
       rateLimitRpm,
       rateLimitTpm,
       rateLimitConcurrency,
+      rateLimitRph,
+      rateLimitRpd,
       queueTimeoutMs,
       limitMicros,
       limitTokens,
@@ -173,6 +179,14 @@
       <div>
         <label class={labelClass} for="bulk-keys-conc">{t('Concurrency')}</label>
         <input id="bulk-keys-conc" type="number" min="0" step="1" bind:value={rateLimitConcurrency} placeholder={t('Leave unchanged')} class={inputClass} />
+      </div>
+      <div>
+        <label class={labelClass} for="bulk-keys-rph">{t('Rate limit (requests/hour)')}</label>
+        <input id="bulk-keys-rph" type="number" min="0" step="1" bind:value={rateLimitRph} placeholder={t('Leave unchanged')} class={inputClass} />
+      </div>
+      <div>
+        <label class={labelClass} for="bulk-keys-rpd">{t('Rate limit (requests/day)')}</label>
+        <input id="bulk-keys-rpd" type="number" min="0" step="1" bind:value={rateLimitRpd} placeholder={t('Leave unchanged')} class={inputClass} />
       </div>
       <div>
         <label class={labelClass} for="bulk-keys-queue">{t('Queue timeout (ms)')}</label>
