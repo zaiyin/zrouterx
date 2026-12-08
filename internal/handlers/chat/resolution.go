@@ -3,8 +3,6 @@
 package chat
 
 import (
-	"context"
-
 	json "encoding/json/v2"
 	"fmt"
 	"net/http"
@@ -22,6 +20,7 @@ import (
 	"zrouterx/proxy/internal/proxy/executor"
 	"zrouterx/proxy/internal/proxy/oauth"
 	"zrouterx/proxy/internal/resilience"
+	"zrouterx/proxy/internal/shutdown"
 	"zrouterx/proxy/internal/thinking"
 
 	"zrouterx/proxy/internal/semanticcache"
@@ -165,9 +164,10 @@ func NewChatHandler(repo *db.Repo, ts ...*shared.TokenSaverConfig) *ChatHandler 
 		stickyState:     make(map[string]*comboStickyState),
 		SessionAffinity: NewSessionAffinityStore(10000, 2*time.Hour),
 	}
-	// The auto-prune sweep (F13) lives for the process lifetime; the TTL gate
-	// inside each tick keeps it inert until the operator configures it.
-	StartKeysAutopruneSweep(context.Background(), h, time.Minute)
+	// The auto-prune sweep (F13) is a process-lifetime goroutine; it stops when
+	// shutdown begins. The TTL gate inside each tick keeps it inert until the
+	// operator configures a non-zero TTL.
+	StartKeysAutopruneSweep(shutdown.Context(), h, time.Minute)
 	return h
 }
 
