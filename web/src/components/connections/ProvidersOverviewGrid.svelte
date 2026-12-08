@@ -41,8 +41,11 @@
 
   let searchQuery = $state('')
   let showAllApikey = $state(false)
+  let showAllFree = $state(false)
+  let showAllOauth = $state(false)
 
   const APIKEY_INITIAL_VISIBLE = 20
+  const CATEGORY_INITIAL_VISIBLE = 20
 
   // Single-select status chips (same pill style as ModelFilterChips): the
   // dropdown this replaced hid the options behind a click, and the new
@@ -107,6 +110,16 @@
     showAllApikey || searchQuery.trim() !== '' || statusFilter !== 'all'
       ? apikeyProviders
       : apikeyProviders.slice(0, APIKEY_INITIAL_VISIBLE)
+  )
+  let visibleFreeTierProviders = $derived(
+    showAllFree || searchQuery.trim() !== '' || statusFilter !== 'all'
+      ? freeTierProviders
+      : freeTierProviders.slice(0, CATEGORY_INITIAL_VISIBLE)
+  )
+  let visibleOauthProviders = $derived(
+    showAllOauth || searchQuery.trim() !== '' || statusFilter !== 'all'
+      ? oauthProviders
+      : oauthProviders.slice(0, CATEGORY_INITIAL_VISIBLE)
   )
 
   // "Test All" sweeps: every tier gets a real probe sweep through the
@@ -334,7 +347,7 @@
       </div>
       {@render tierSummaryBox(tierSweeps.oauth.summary)}
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-        {#each oauthProviders as p (p.id)}
+        {#each visibleOauthProviders as p (p.id)}
           <ProviderCard
             id={p.id}
             name={p.name}
@@ -344,6 +357,15 @@
           />
         {/each}
       </div>
+      {#if !showAllOauth && !searchQuery.trim() && statusFilter === 'all' && oauthProviders.length > visibleOauthProviders.length}
+        <button
+          type="button"
+          onclick={() => (showAllOauth = true)}
+          class="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-border py-2.5 text-xs font-medium text-text-muted hover:text-brand-500 hover:border-brand-500/40 transition-colors cursor-pointer"
+        >
+          Show all {oauthProviders.length} providers
+        </button>
+      {/if}
     </div>
   {/if}
 
@@ -356,7 +378,7 @@
       </div>
       {@render tierSummaryBox(tierSweeps.free.summary)}
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-        {#each freeTierProviders as p (p.id)}
+        {#each visibleFreeTierProviders as p (p.id)}
           <ProviderCard
             id={p.id}
             name={p.name}
@@ -367,6 +389,15 @@
           />
         {/each}
       </div>
+      {#if !showAllFree && !searchQuery.trim() && statusFilter === 'all' && freeTierProviders.length > visibleFreeTierProviders.length}
+        <button
+          type="button"
+          onclick={() => (showAllFree = true)}
+          class="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-border py-2.5 text-xs font-medium text-text-muted hover:text-brand-500 hover:border-brand-500/40 transition-colors cursor-pointer"
+        >
+          Show all {freeTierProviders.length} providers
+        </button>
+      {/if}
     </div>
   {/if}
 
