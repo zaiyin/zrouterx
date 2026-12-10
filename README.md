@@ -463,6 +463,8 @@ Do not replace the key casually. Losing it can make sealed credentials unrecover
 
 ZRouterX can also drive claude.ai's web interface with the `sessionKey` browser cookie through a provider named `claude-web`. **It is disabled by default and it is not part of the free-tier catalog.** Enable it with `CLAUDE_WEB_ENABLED=true` or the toggle in Dashboard → Web Cookie Providers; `CLAUDE_WEB_ENABLED=false` is the operator kill-switch that always wins.
 
+The `musat-web` provider (muse.ai) follows the same opt-in policy, gated twice: `ENABLE_WEB_EXECUTORS` and `MUSE_WEB_ENABLED` (or the dashboard toggle), both off by default, with `MUSE_WEB_ENABLED=false` as the kill-switch. `MUSE_WEB_CDP_WS_URL` optionally points at an already-running Chromium DevTools endpoint; otherwise the local browser is discovered. It automates the consumer web app with your own session cookies, so it may break anytime and is used at your own risk.
+
 Be clear about what this lane is before enabling it:
 
 - It violates [Anthropic's terms of service](https://www.anthropic.com/legal/consumer-terms) — the account you paste the cookie from risks restriction or ban.
