@@ -2964,6 +2964,7 @@
     modelId: string,
     caps?: { vision?: boolean; reasoning?: boolean; jailbreak?: boolean },
     limits?: { contextWindow?: number; maxOutput?: number },
+    thinkingFormat?: '' | 'openai' | 'none',
   ) {
     try {
       await api.saveCustomModel(`${storageAlias}|${modelId}|llm`, {
@@ -2973,6 +2974,7 @@
         ...(caps ? { caps } : {}),
         ...(limits?.contextWindow ? { contextWindow: limits.contextWindow } : {}),
         ...(limits?.maxOutput ? { maxOutput: limits.maxOutput } : {}),
+        ...(thinkingFormat ? { thinkingFormat } : {}),
       })
       showAddCustomModelModal = false
       const modelsData = await fetchProviderModelsData(providerId, storageAlias)

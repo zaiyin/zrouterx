@@ -102,6 +102,10 @@ type CustomModel struct {
 	// stored, validated and cycle-checked by the bulk endpoint so a later
 	// routing pass can enforce it without a data migration.
 	TargetModel string `json:"targetModel,omitempty"`
+	// ThinkingFormat is the operator's explicit choice for how thinking levels
+	// travel to this endpoint: "" (auto-detect from the model name, the old
+	// behavior), "openai" (reasoning_effort), or "none" (no thinking levels).
+	ThinkingFormat string `json:"thinkingFormat,omitempty"`
 }
 
 // UnmarshalJSON reads a customModels row without letting one unusable `caps`
@@ -133,6 +137,7 @@ func (cm *CustomModel) UnmarshalJSON(data []byte) error {
 		InputMultiplier  float64 `json:"inputMultiplier,omitempty"`
 		OutputMultiplier float64 `json:"outputMultiplier,omitempty"`
 		TargetModel      string  `json:"targetModel,omitempty"`
+		ThinkingFormat   string  `json:"thinkingFormat,omitempty"`
 	}
 	var r row
 	if err := json.Unmarshal(data, &r); err != nil {
@@ -148,6 +153,7 @@ func (cm *CustomModel) UnmarshalJSON(data []byte) error {
 	cm.InputMultiplier = r.InputMultiplier
 	cm.OutputMultiplier = r.OutputMultiplier
 	cm.TargetModel = r.TargetModel
+	cm.ThinkingFormat = r.ThinkingFormat
 	cm.Caps = nil
 	if len(r.Caps) == 0 || string(r.Caps) == "null" {
 		return nil
