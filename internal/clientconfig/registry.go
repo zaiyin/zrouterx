@@ -31,6 +31,7 @@ var adapterFactories = []func() Adapter{
 	newSmeltAdapter,
 	newForgeAdapter,
 	newCodewhaleAdapter,
+	newJcodeAdapter,
 
 	func() Adapter { return hermesAdapter{baseAdapter: baseAdapter{id: "hermes"}} },
 }
@@ -57,6 +58,7 @@ var adapterAliases = map[string]string{
 	"forge":           "forge",
 	"forgecode":       "forge",
 	"codewhale":       "codewhale",
+	"jcode":           "jcode",
 }
 
 // registry is built once: the adapters are stateless values, so a shared map is

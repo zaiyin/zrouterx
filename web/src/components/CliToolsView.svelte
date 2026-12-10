@@ -431,8 +431,9 @@
       description: 'High-performance Rust-based coding agent harness',
       configType: 'env',
       instructions: [
-        `export JCODE_ZROUTERX_API_KEY="<your-api-key>"`,
-        `Configure [[providers.9router]] with base_url = "${localOrigin}/v1"`,
+        `In ~/.jcode/config.toml add [providers.xrouter] with base_url = "${localOrigin}/v1", api_key_env = "JCODE_9ROUTER_API_KEY", env_file = "provider-xrouter.env"`,
+        `In ~/.config/jcode/provider-xrouter.env set JCODE_9ROUTER_API_KEY="<your-api-key>"`,
+        `Run: jcode --provider-profile xrouter`,
       ],
     },
     {
