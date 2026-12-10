@@ -82,6 +82,10 @@ The architectural difference manifests in day-to-day operations (*on paper throu
 * **Concurrency Under Load:** Concurrent streaming connections are multiplexed across lightweight Go goroutines rather than competing on a single-threaded V8 event loop.
 * **Atomic Self-Updates:** Updating swaps a single binary (`zrouterx update` or container image pull) without rebuilding local package trees.
 
+## Sponsored Providers
+
+The Sponsorship section of the Providers page hosts up to four placements: SuperToken and three open slots. To claim a slot, contact [@yanstd888 on Telegram](https://t.me/yanstd888). Sponsored entries are marked in the dashboard and are never counted as free-tier or OAuth lanes.
+
 ## System Architecture
 
 ```text

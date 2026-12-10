@@ -1561,5 +1561,9 @@
   "Last 100 calls: green = success, amber = retry success, red = failed": "100 panggilan terakhir: hijau = sukses, kuning = sukses setelah retry, merah = gagal",
   "Cooldown until the account is tried again": "Cooldown sampai akun dicoba lagi",
   "Reset request window": "Reset jendela request",
-  "Reset all usage": "Reset semua usage"
+  "Reset all usage": "Reset semua usage",
+  "Telegram — AICLUB": "Bergabung di Telegram — AICLUB",
+  "Sponsorship": "Sponsorship",
+  "Contact:": "Kontak:",
+  "Sponsor slot available. Contact telegram @yanstd888 to claim this slot.": "Slot sponsor tersedia. Hubungi telegram @yanstd888 untuk mengambil slot ini."
 }
