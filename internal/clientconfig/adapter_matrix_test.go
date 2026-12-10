@@ -17,9 +17,11 @@ func fixtureFor(id string) string {
 	switch id {
 	case "claude", "opencode", "droid", "crush", "kilo", "pi":
 		return "{\n  // user comment\n  \"keepMe\": \"yes\"\n}\n"
+	case "smelt":
+		return "{\n  // user comment\n  \"keepMe\": \"yes\"\n}\n"
 	case "cline":
 		return "{\n  // user comment\n  \"keepMe\": \"yes\"\n}\n"
-	case "codex":
+	case "codex", "forge", "codewhale":
 		return "# user comment\nkeep_me = \"yes\"\n"
 	case "omp":
 		return "# user comment\nkeepMe: \"yes\"\n"
@@ -108,6 +110,7 @@ func TestAdapterS3RefusesMalformed(t *testing.T) {
 	broken := map[string]string{
 		"claude": "{\"a\": ", "opencode": "{\"a\": ", "droid": "{\"a\": ",
 		"crush": "{\"a\": ", "kilo": "{\"a\": ", "pi": "{\"a\": ",
+		"smelt": "{\"a\": ", "forge": "[[[", "codewhale": "[[[",
 		"cline": "{\"a\": ", "codex": "model = \n[[[", "omp": "\t\tbad: [\n", "hermes": "just scalar\n",
 	}
 	opts := Options{BaseURL: "http://h:1", APIKey: "k", Model: "m"}
@@ -140,8 +143,8 @@ func TestAdapterS3RefusesMalformed(t *testing.T) {
 // aliases are checked rather than assumed.
 func TestRegistry(t *testing.T) {
 	ids := IDs()
-	if len(ids) != 10 {
-		t.Fatalf("got %d adapters, want 10 (matrix §1.1 + hermes)", len(ids))
+	if len(ids) != 13 {
+		t.Fatalf("got %d adapters, want 13 (matrix §1.1 + smelt/forge/codewhale + hermes)", len(ids))
 	}
 	for _, a := range []string{"claude-code", "claudecode", "factory", "kilocode", "pi-coding-agent", "oh-my-pi"} {
 		if _, err := Resolve(a); err != nil {
@@ -155,8 +158,8 @@ func TestRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveAll(all): %v", err)
 	}
-	if len(all) != 10 {
-		t.Errorf(`"all" expanded to %d, want 10`, len(all))
+	if len(all) != 13 {
+		t.Errorf(`"all" expanded to %d, want 13`, len(all))
 	}
 	dup, err := ResolveAll([]string{"claude", "claude-code", "claude"})
 	if err != nil {

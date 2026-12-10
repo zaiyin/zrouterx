@@ -8,9 +8,11 @@ import (
 	"strings"
 )
 
-// The nine clients `connect` targets, in the order
-// docs/specs/client-schema-matrix.md §1.1 lists them. The list is the source of
-// truth that `--tools` validates against, and `all` expands to it.
+// The clients `connect` targets, in the order
+// docs/specs/client-schema-matrix.md §1.1 lists them plus the adapters ported
+// from upstream's cli-tools routes (smelt, forge, codewhale) and hermes. The
+// list is the source of truth that `--tools` validates against, and `all`
+// expands to it.
 //
 // Aliases come from the same place (connectTools.js:540-543): they exist
 // because users type both forms, and refusing one of them would be a needless
@@ -26,6 +28,9 @@ var adapterFactories = []func() Adapter{
 	newClineAdapter,
 	newPiAdapter,
 	newOmpAdapter,
+	newSmeltAdapter,
+	newForgeAdapter,
+	newCodewhaleAdapter,
 
 	func() Adapter { return hermesAdapter{baseAdapter: baseAdapter{id: "hermes"}} },
 }
@@ -48,6 +53,10 @@ var adapterAliases = map[string]string{
 	"pi-coding-agent": "pi",
 	"omp":             "omp",
 	"oh-my-pi":        "omp",
+	"smelt":           "smelt",
+	"forge":           "forge",
+	"forgecode":       "forge",
+	"codewhale":       "codewhale",
 }
 
 // registry is built once: the adapters are stateless values, so a shared map is
