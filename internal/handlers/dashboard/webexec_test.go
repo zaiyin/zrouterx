@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"zrouterx/proxy/internal/db"
+	"zrouterx/proxy/internal/proxy/executor"
 	"zrouterx/proxy/internal/sessionvault"
 	"zrouterx/proxy/internal/webexec"
 )
@@ -119,6 +120,10 @@ func TestHandleGetWebExecDefaults(t *testing.T) {
 }
 
 func TestHandleToggleWebExec(t *testing.T) {
+	// The musat gate has an env override; clear it so the test reads the
+	// runtime switch the toggle is supposed to drive.
+	t.Setenv("MUSE_WEB_ENABLED", "")
+	t.Cleanup(func() { executor.SetMusatWebEnabled(false) })
 	tests := []struct {
 		name     string
 		provider string
@@ -129,6 +134,7 @@ func TestHandleToggleWebExec(t *testing.T) {
 		{name: "disables gemini-web", provider: webexec.ProviderGemini, enabled: false, wantCode: http.StatusOK},
 		{name: "enables chatgpt-web", provider: webexec.ProviderChatGPT, enabled: true, wantCode: http.StatusOK},
 		{name: "enables muse-web", provider: webexec.ProviderMuse, enabled: true, wantCode: http.StatusOK},
+		{name: "enables musat-web", provider: webexec.ProviderMusat, enabled: true, wantCode: http.StatusOK},
 		{name: "unknown provider is refused", provider: "claude", enabled: true, wantCode: http.StatusBadRequest},
 	}
 	for _, tt := range tests {
@@ -164,6 +170,13 @@ func TestHandleToggleWebExec(t *testing.T) {
 			}
 			if got := webexec.ProviderEnabled(settings, tt.provider); got != tt.enabled {
 				t.Fatalf("settings switch = %v, want %v", got, tt.enabled)
+			}
+			// The lane's runtime gate must follow the toggle, not only the
+			// stored row: the executor refuses every request while it is off.
+			if tt.provider == webexec.ProviderMusat {
+				if got := executor.MusatWebEnabled(); got != tt.enabled {
+					t.Fatalf("musat runtime gate = %v, want %v", got, tt.enabled)
+				}
 			}
 
 			// GET reports the same switch.

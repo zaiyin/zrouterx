@@ -57,6 +57,11 @@ func NewChatHandler(repo *db.Repo, ts ...*shared.TokenSaverConfig) *ChatHandler 
 			if v, ok := stored["antigravitySonnetZeroAutoDisable"].(bool); ok {
 				SetAntigravitySonnetZeroAutoDisable(v)
 			}
+			// The musat-web dashboard toggle writes this key; without the
+			// restore the gate reset to off on every restart.
+			if v, ok := stored["webExecMusatEnabled"].(bool); ok {
+				executor.SetMusatWebEnabled(v)
+			}
 			if raw, ok := stored["fallback"].(map[string]any); ok {
 				if mode, ok := raw["context_guard"].(string); ok {
 					SetContextGuardMode(mode)
