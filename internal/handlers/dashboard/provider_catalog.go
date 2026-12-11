@@ -5,6 +5,7 @@ package dashboard
 import (
 	"net/http"
 
+	"zrouterx/proxy/internal/browserlogin"
 	"zrouterx/proxy/internal/handlerutil"
 	"zrouterx/proxy/internal/providers"
 	"zrouterx/proxy/internal/proxy/executor"
@@ -28,11 +29,23 @@ func (h *DashboardHandler) HandleGetProviderCatalog(w http.ResponseWriter, r *ht
 	// Emit in the order the dashboard renders the sections, and include the
 	// label and the member count per section so the client does not have to
 	// derive either.
+	//
+	// catalogProvider carries the capabilities the dashboard would otherwise
+	// hand-copy in TypeScript: modelsList is whether the backend can enumerate
+	// this provider's models (canListConnectionModels), webLogin whether a
+	// browser sign-in recipe exists (browserlogin.ConfigFor). Both are computed
+	// per response, like OptInDisabled, so the registry literal stays
+	// untouched.
+	type catalogProvider struct {
+		providers.ProviderMeta
+		ModelsList bool `json:"modelsList"`
+		WebLogin   bool `json:"webLogin"`
+	}
 	type section struct {
-		Key       string                   `json:"key"`
-		Label     string                   `json:"label"`
-		Count     int                      `json:"count"`
-		Providers []providers.ProviderMeta `json:"providers"`
+		Key       string            `json:"key"`
+		Label     string            `json:"label"`
+		Count     int               `json:"count"`
+		Providers []catalogProvider `json:"providers"`
 	}
 	// claude-web is opt-in and unofficial: it stays in the catalog so the
 	// operator can see the lane exists, flagged optInDisabled while the gate
@@ -47,11 +60,19 @@ func (h *DashboardHandler) HandleGetProviderCatalog(w http.ResponseWriter, r *ht
 				metas[i].OptInDisabled = !claudeWebLive
 			}
 		}
+		catalog := make([]catalogProvider, len(metas))
+		for i, meta := range metas {
+			catalog[i] = catalogProvider{
+				ProviderMeta: meta,
+				ModelsList:   canListConnectionModels(meta.ID),
+				WebLogin:     browserlogin.HasWebLoginConfig(meta.ID),
+			}
+		}
 		sections = append(sections, section{
 			Key:       string(cat),
 			Label:     providers.GetCategoryLabel(cat),
-			Count:     len(metas),
-			Providers: metas,
+			Count:     len(catalog),
+			Providers: catalog,
 		})
 	}
 
