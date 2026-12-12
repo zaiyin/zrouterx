@@ -204,6 +204,9 @@ func CallerIsDashboardPrivileged(repo *db.Repo, r *http.Request) bool {
 func RequireAdminAuth(repos ...*db.Repo) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !requireSafeCSRFOrigin(w, r) {
+				return
+			}
 			// N5: only the admin scope rides past this gate — shutdown,
 			// self-update and the health reset are the surfaces a narrower
 			// token exists to be refused at.
@@ -227,16 +230,8 @@ func RequireAdminAuth(repos ...*db.Repo) func(http.Handler) http.Handler {
 func RequireDashboardAuth(repo *db.Repo) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// D1-FA-4: CSRF defense-in-depth for state-changing requests.
-			// SameSite=Lax blocks cross-origin POSTs in modern browsers, but
-			// is bypassed by sub-domain attacks, older browsers, and
-			// SameSite=None configurations behind a reverse proxy. Check
-			// Origin/Referer for POST/PUT/DELETE/PATCH.
-			if r.Method == "POST" || r.Method == "PUT" || r.Method == "DELETE" || r.Method == "PATCH" {
-				if !isSafeCSRFOrigin(r) {
-					http.Error(w, "CSRF: invalid origin", http.StatusForbidden)
-					return
-				}
+			if !requireSafeCSRFOrigin(w, r) {
+				return
 			}
 			// N5: the access token's scope decides the management API —
 			// admin everywhere, write minus the destructive and secret
@@ -307,6 +302,21 @@ func tunnelPageBlocked(repo *db.Repo, r *http.Request) bool {
 		return false
 	}
 	return auth.TunnelLoginBlocked(r, raw)
+}
+
+// requireSafeCSRFOrigin applies the D1-FA-4 CSRF defense-in-depth check to
+// state-changing dashboard/admin requests. SameSite=Lax blocks cross-origin
+// POSTs in modern browsers, but is bypassed by sub-domain attacks, older
+// browsers, and SameSite=None configurations behind a reverse proxy.
+func requireSafeCSRFOrigin(w http.ResponseWriter, r *http.Request) bool {
+	switch r.Method {
+	case http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodPatch:
+		if !isSafeCSRFOrigin(r) {
+			http.Error(w, "CSRF: invalid origin", http.StatusForbidden)
+			return false
+		}
+	}
+	return true
 }
 
 // isSafeCSRFOrigin checks the Origin/Referer header for state-changing requests.

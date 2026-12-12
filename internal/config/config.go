@@ -334,8 +334,17 @@ func loadJWTSecret(v *viper.Viper, dataDir string) string {
 
 	secretFile := filepath.Join(dataDir, "jwt-secret")
 	data, err := os.ReadFile(secretFile)
-	if err == nil {
+	if err == nil && len(strings.TrimSpace(string(data))) >= minJWTSecretBytes {
+		// Preserve the exact persisted bytes for a strong secret so existing
+		// dashboard sessions survive the upgrade.
 		return string(data)
+	}
+	if err == nil {
+		// A weak persisted secret (for example one copied with an old data
+		// directory) is replaced below. This invalidates existing session
+		// cookies only; the dashboard password stored in SQLite is untouched,
+		// so the operator can always log in again with the same password.
+		log.Warn("config", "persisted JWT secret is shorter than the 128-bit minimum; generating a strong replacement", "length", len(strings.TrimSpace(string(data))))
 	}
 
 	// Generate 32 cryptographically secure random bytes
