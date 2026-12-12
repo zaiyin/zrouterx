@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"9routerx/proxy/internal/translator"
+	"zrouterx/proxy/internal/translator"
 )
 
 // streamReq builds an OpenAIRequest marked stream=true so every test below
