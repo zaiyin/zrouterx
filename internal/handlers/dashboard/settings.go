@@ -523,7 +523,7 @@ func validateProviderThinking(v any) error {
 // the rate limiter. A quota written as a string would therefore read back as
 // unlimited while the rate limiter stays on.
 var numericSettingKeys = []string{
-	"defaultRpm", "defaultTpm", "defaultConcurrency", "rateWindowSeconds",
+	"defaultRpm", "defaultTpm", "defaultConcurrency", "rateWindowSeconds", "ipRateLimitRpm",
 	"retentionDays", "maxRequestRecords", "usageHistoryRetentionDays",
 	"rtkMaxLines", "rtkMaxChars", "headroomTimeoutMs",
 	"semanticCacheTTL", "semanticCacheMaxEntries",
@@ -1661,7 +1661,8 @@ func applyAntigravitySonnetZeroAutoDisableUpdate(updates map[string]any) {
 
 // applyAccountsBlacklistTTLUpdate normalizes accounts.blacklist_ttl (minutes;
 // 0 = the classification cooldown alone) and applies it live.
-func applyAccountsBlacklistTTLUpdate(updates map[string]any) {	raw, present := updates["accounts"]
+func applyAccountsBlacklistTTLUpdate(updates map[string]any) {
+	raw, present := updates["accounts"]
 	if !present {
 		return
 	}

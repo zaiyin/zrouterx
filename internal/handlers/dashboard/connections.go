@@ -4,6 +4,8 @@ package dashboard
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	json "encoding/json/v2"
 	"errors"
 	"fmt"
@@ -15,6 +17,7 @@ import (
 	"strings"
 	"zrouterx/proxy/internal/handlers/chat"
 	"zrouterx/proxy/internal/handlerutil"
+	"zrouterx/proxy/internal/headerquota"
 	"zrouterx/proxy/internal/middleware"
 	"zrouterx/proxy/internal/models"
 	"zrouterx/proxy/internal/providers"
@@ -323,6 +326,14 @@ func sanitizeProviderConnection(c *models.ProviderConnection) map[string]any {
 	// Only the mask leaves the server — the raw secret stays dropped.
 	if secret := connectionSecretHint(data); secret != "" {
 		safe["apiKeyMasked"] = maskConnectionSecret(secret)
+		// Header-captured quota (luqman concept): the snapshot is keyed by
+		// the same credential digest the request path derives, so the
+		// account info can show remaining/reset without exposing the key.
+		sum := sha256.Sum256([]byte(secret))
+		account := "key:" + hex.EncodeToString(sum[:8])
+		if snap, ok := headerquota.Default().Get(headerquota.Key(providers.ResolveAlias(c.Provider), account)); ok {
+			safe["headerQuota"] = snap
+		}
 	}
 	for _, f := range []string{
 		"displayName", "defaultModel", "testStatus", "lastError", "lastErrorAt",

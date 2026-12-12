@@ -6,9 +6,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"net/http"
 	"net/url"
+	"time"
 
 	"zrouterx/proxy/internal/db"
+	"zrouterx/proxy/internal/headerquota"
 	"zrouterx/proxy/internal/middleware"
 	"zrouterx/proxy/internal/providers"
 	"zrouterx/proxy/internal/resilience"
@@ -166,4 +169,29 @@ func resilienceHost(cfg *providers.ProviderConfig) string {
 		return cfg.BaseURL
 	}
 	return u.Host
+}
+
+// captureHeaderQuota stores quota state the provider volunteered in its
+// response headers (luqman quota-from-headers concept), keyed by resolved
+// provider + account digest for the dashboard account info. When the
+// headers report remaining=0 with a future reset, the account gate is
+// blocked until that reset (capped at one hour): the next request would
+// be refused by the provider anyway, so this only saves the round trip
+// and lets combo fallback move on immediately. Near-exhaustion (but not
+// zero) is recorded and surfaced, never blocked. No headers = no-op.
+func captureHeaderQuota(provider string, cfg *providers.ProviderConfig, apiKey string, header http.Header) {
+	account := resilienceAccountKey(cfg, apiKeyForResilience(cfg, apiKey))
+	resolved := providers.ResolveAlias(provider)
+	now := time.Now()
+	snap, ok := headerquota.Default().Capture(resolved, account, header, now)
+	if !ok {
+		return
+	}
+	if reset, exhausted := snap.Exhausted(now); exhausted {
+		wait := reset.Sub(now)
+		if wait > time.Hour {
+			wait = time.Hour
+		}
+		resilience.Block(resilience.SemaphoreKey(resolved, account, resilienceProxyKey(cfg)), wait)
+	}
 }

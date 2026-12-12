@@ -268,7 +268,7 @@ func (h *ChatHandler) applyQuotaWeightedRouting(ctx context.Context, models []st
 			FloorPct:     0.01,
 		})
 	}
-	winner := routing.QuotaWeightedPick(candidates, make([]int, len(candidates)), strategyRand01())
+	winner := routing.QuotaWeightedPick(candidates, comboInflight(models), strategyRand01())
 	if winner < 0 || winner >= len(models) {
 		return models
 	}
@@ -277,6 +277,31 @@ func (h *ChatHandler) applyQuotaWeightedRouting(ctx context.Context, models []st
 	out = append(out, models[:winner]...)
 	out = append(out, models[winner+1:]...)
 	return out
+}
+
+// comboInflight reads each member provider's current in-flight count
+// (running + queued across its account gates) from the resilience
+// semaphore registry. Members without a provider prefix read zero.
+func comboInflight(models []string) []int {
+	inflight := make([]int, len(models))
+	for i, m := range models {
+		prefix, _, ok := strings.Cut(m, "/")
+		if !ok {
+			continue
+		}
+		inflight[i] = resilience.RunningForPrefix(resolveProviderAlias(prefix) + ":")
+	}
+	return inflight
+}
+
+// applyLeastBusyRouting orders members by ascending provider in-flight
+// count (luqman least-busy concept), opt-in per combo like complexity.
+// An idle gateway keeps stored order, i.e. fallback behavior.
+func (h *ChatHandler) applyLeastBusyRouting(models []string) []string {
+	if len(models) <= 1 {
+		return models
+	}
+	return routing.LeastBusyOrder(models, comboInflight(models))
 }
 
 // applyLKGPRouting orders the ladder by each member provider's recent

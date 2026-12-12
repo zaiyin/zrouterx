@@ -4796,6 +4796,15 @@
                         </span>
                       </div>
                     {/if}
+                    <!-- Header-captured quota (provider rate-limit headers) -->
+                    {#if conn.headerQuota && (conn.headerQuota.hasRequests || conn.headerQuota.hasTokens)}
+                      <div class="mt-1 text-[11px] text-text-muted">
+                        {t('Quota (headers)')}:
+                        {#if conn.headerQuota.hasRequests}{conn.headerQuota.requestsRemaining ?? 0}/{conn.headerQuota.requestsLimit ?? '—'} {t('requests')}{/if}
+                        {#if conn.headerQuota.hasRequests && conn.headerQuota.hasTokens} · {/if}
+                        {#if conn.headerQuota.hasTokens}{conn.headerQuota.tokensRemaining ?? 0}/{conn.headerQuota.tokensLimit ?? '—'} {t('tokens')}{/if}
+                      </div>
+                    {/if}
                     <!-- Proxy detail line: pool/legacy label, masked endpoint, no_proxy -->
                     {#if proxyBadge.hasAnyProxy}
                       <div class="mt-1 flex min-w-0 flex-wrap items-center gap-2">

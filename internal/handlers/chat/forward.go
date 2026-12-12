@@ -133,6 +133,7 @@ func (h *ChatHandler) forwardRequest(
 	// translated — only provider-level failures may charge the breaker, and a
 	// 401 or 429 says something about the account rather than the provider.
 	h.resilienceReport(provider, cfg, resp.StatusCode, apiKey)
+	captureHeaderQuota(provider, cfg, apiKey, resp.Header)
 	release()
 
 	var bodyCloser io.Closer = resp.Body

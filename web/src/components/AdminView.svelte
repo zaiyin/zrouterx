@@ -45,6 +45,8 @@
   let blockIp = $state('')
   let blockReason = $state('')
   let blocking = $state(false)
+  let ipRateLimitRpm = $state(0)
+  let ipGateSaving = $state(false)
 
   // Key manager
   let rotatedKey = $state<{ id: string; key: string } | null>(null)
@@ -61,7 +63,7 @@
     loading = true
     loadError = ''
     try {
-      const [v, r, b, l, d, doc, ver] = await Promise.all([
+      const [v, r, b, l, d, doc, ver, settings] = await Promise.all([
         api.getVaultStatus(),
         api.getIPRanking(),
         api.getIPBlocklist(),
@@ -69,6 +71,7 @@
         api.getDatabaseStats(),
         api.getDoctor(),
         api.getSystemVersion(),
+        api.getSettings().catch(() => null),
       ])
       vault = v
       ranking = r
@@ -78,6 +81,7 @@
       doctorStatus = doc.status
       doctorChecks = doc.checks
       version = ver.currentVersion
+      ipRateLimitRpm = Number((settings as Record<string, unknown> | null)?.ipRateLimitRpm ?? 0) || 0
     } catch (e) {
       loadError = e instanceof Error ? e.message : 'Failed to load admin data.'
     } finally {
@@ -120,6 +124,20 @@
       await reloadSpam()
     } catch (e) {
       notifications.error(e instanceof Error ? e.message : 'Failed to unblock IP.')
+    }
+  }
+
+  async function saveIpGate() {
+    ipGateSaving = true
+    try {
+      const value = Math.max(0, Math.floor(Number(ipRateLimitRpm) || 0))
+      await api.updateSettings({ ipRateLimitRpm: value })
+      ipRateLimitRpm = value
+      notifications.success(value > 0 ? `Per-IP gate set to ${value} requests/minute.` : 'Per-IP gate disabled.')
+    } catch (e) {
+      notifications.error(e instanceof Error ? e.message : 'Failed to save per-IP gate.')
+    } finally {
+      ipGateSaving = false
     }
   }
 
@@ -384,6 +402,17 @@
             <Input label="Reason (optional)" placeholder="spam" bind:value={blockReason} />
           </div>
           <Button onclick={blockIpSubmit} disabled={blocking || !blockIp.trim()}>Block IP</Button>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-2 border-t border-border-subtle pt-4">
+          <div class="w-56">
+            <Input label="Per-IP gate (requests/minute)" type="number" min="0" bind:value={ipRateLimitRpm} />
+          </div>
+          <Button variant="secondary" onclick={saveIpGate} disabled={ipGateSaving}>Save gate</Button>
+          <p class="w-full text-xs text-text-subtle">
+            0 disables the gate (default). When set, each client IP is capped at this many requests per
+            sliding minute on public LLM endpoints (429 + Retry-After past it); loopback is exempt.
+          </p>
         </div>
 
         {#if blocklist.length > 0}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"zrouterx/proxy/internal/db"
 )
@@ -237,5 +238,58 @@ func TestMiddlewareNilStorePassesThrough(t *testing.T) {
 	Middleware(nil)(next).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("nil-store middleware = %d, want 200", rec.Code)
+	}
+}
+
+func TestIPGateCeilingAndExemptions(t *testing.T) {
+	store := NewStore(nil)
+	now := time.Now()
+	// Default off: unlimited.
+	for i := 0; i < 50; i++ {
+		if ok, _ := store.AllowIPGate("203.0.113.7", now); !ok {
+			t.Fatal("gate off must admit everything")
+		}
+	}
+	store.SetIPRateLimitRPMForTest(3)
+	for i := 0; i < 3; i++ {
+		if ok, _ := store.AllowIPGate("203.0.113.7", now); !ok {
+			t.Fatalf("request %d within ceiling refused", i+1)
+		}
+	}
+	ok, retry := store.AllowIPGate("203.0.113.7", now)
+	if ok || retry <= 0 || retry > time.Minute {
+		t.Fatalf("over-ceiling: ok=%v retry=%v", ok, retry)
+	}
+	// A different IP has its own window; loopback is exempt.
+	if ok, _ := store.AllowIPGate("203.0.113.8", now); !ok {
+		t.Error("other IP must not share the window")
+	}
+	for i := 0; i < 10; i++ {
+		if ok, _ := store.AllowIPGate("127.0.0.1", now); !ok {
+			t.Fatal("loopback must be exempt")
+		}
+	}
+	// Window slides: after a minute the ceiling admits again.
+	if ok, _ := store.AllowIPGate("203.0.113.7", now.Add(61*time.Second)); !ok {
+		t.Error("window must slide after 60s")
+	}
+}
+
+func TestIPGateMiddleware429(t *testing.T) {
+	store := NewStore(nil)
+	store.SetIPRateLimitRPMForTest(1)
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
+	handler := Middleware(store)(next)
+	for i, want := range []int{http.StatusOK, http.StatusTooManyRequests} {
+		req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+		req.RemoteAddr = "198.51.100.20:1234"
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Fatalf("request %d = %d, want %d", i+1, rec.Code, want)
+		}
+		if want == http.StatusTooManyRequests && rec.Header().Get("Retry-After") == "" {
+			t.Error("429 must carry Retry-After")
+		}
 	}
 }

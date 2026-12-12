@@ -55,6 +55,10 @@ type ipStats struct {
 	rateLimited int64
 	lastSeen    time.Time
 	keys        map[string]struct{}
+	// stamps is the per-IP gate's sliding minute (luqman per-IP ceiling
+	// concept). Only maintained while the gate is configured, so the
+	// default-off path allocates nothing per request.
+	stamps []time.Time
 }
 
 // Store holds the durable blocklist (loaded from the database) and the
@@ -65,6 +69,11 @@ type Store struct {
 	mu      sync.RWMutex
 	blocked map[string]db.BlockedIP
 	stats   map[string]*ipStats
+	// gateLimit caches the ipRateLimitRpm setting (0 = gate off, the
+	// default) for a few seconds so the request path does not read the
+	// settings blob per request.
+	gateLimit   int
+	gateLimitAt time.Time
 }
 
 // NewStore loads the durable blocklist. A database without the table yet, or
@@ -286,6 +295,85 @@ func (s *Store) evictOldestLocked() {
 	}
 }
 
+// gateLimitTTL bounds how stale the cached per-IP ceiling may be; an
+// operator change takes effect within this window without a restart.
+const gateLimitTTL = 5 * time.Second
+
+// IPRateLimitRPM reads the global per-IP ceiling (requests/minute/IP) from
+// settings. Zero — unset, the default — disables the gate entirely.
+func (s *Store) IPRateLimitRPM() int {
+	s.mu.RLock()
+	if time.Since(s.gateLimitAt) < gateLimitTTL {
+		v := s.gateLimit
+		s.mu.RUnlock()
+		return v
+	}
+	s.mu.RUnlock()
+	limit := 0
+	if s.repo != nil {
+		if raw, err := s.repo.GetSettingsRaw(); err == nil && raw != nil {
+			if v, ok := raw["ipRateLimitRpm"].(float64); ok && v > 0 {
+				limit = int(v)
+			}
+		}
+	}
+	s.mu.Lock()
+	s.gateLimit, s.gateLimitAt = limit, time.Now()
+	s.mu.Unlock()
+	return limit
+}
+
+// SetIPRateLimitRPMForTest pins the cached ceiling (tests, no settings DB).
+func (s *Store) SetIPRateLimitRPMForTest(limit int) {
+	s.mu.Lock()
+	s.gateLimit, s.gateLimitAt = limit, time.Now()
+	s.mu.Unlock()
+}
+
+// AllowIPGate admits one request from ip under the per-IP ceiling. It
+// returns false plus the Retry-After when the sliding minute is full.
+// Loopback and unresolvable addresses are exempt (local health checks and
+// the operator's own tests); every other IP is gated regardless of any
+// per-key IP allowlist — the gate runs before auth, by design, as an
+// abuse ceiling rather than an access rule. In-memory only: windows
+// reset on restart.
+func (s *Store) AllowIPGate(ip string, now time.Time) (bool, time.Duration) {
+	limit := s.IPRateLimitRPM()
+	if limit <= 0 || ip == "" || ip == "unknown" {
+		return true, 0
+	}
+	if addr, err := netip.ParseAddr(ip); err == nil && addr.IsLoopback() {
+		return true, 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st, ok := s.stats[ip]
+	if !ok {
+		if len(s.stats) >= maxTrackedIPs {
+			s.evictOldestLocked()
+		}
+		st = &ipStats{keys: map[string]struct{}{}}
+		s.stats[ip] = st
+	}
+	cutoff := now.Add(-time.Minute)
+	kept := st.stamps[:0]
+	for _, ts := range st.stamps {
+		if ts.After(cutoff) {
+			kept = append(kept, ts)
+		}
+	}
+	st.stamps = kept
+	if len(st.stamps) >= limit {
+		retry := st.stamps[0].Add(time.Minute).Sub(now)
+		if retry < time.Second {
+			retry = time.Second
+		}
+		return false, retry
+	}
+	st.stamps = append(st.stamps, now)
+	return true, 0
+}
+
 // Middleware refuses blocked IPs with 403 before the request reaches any
 // provider call, and records every finished request into the ranking. It is
 // mounted first in the engine group so it also sees the 401s of bad keys and
@@ -299,6 +387,16 @@ func Middleware(store *Store) func(http.Handler) http.Handler {
 				handlerutil.WriteJSONErrorCode(w, http.StatusForbidden, "ip_blocked",
 					"This IP address is blocked by the gateway operator.")
 				return
+			}
+			if store != nil {
+				if allowed, retry := store.AllowIPGate(ip, time.Now()); !allowed {
+					secs := int64((retry + time.Second - 1) / time.Second)
+					w.Header().Set("Retry-After", fmt.Sprint(secs))
+					handlerutil.WriteJSONErrorCode(w, http.StatusTooManyRequests, "ip_rate_limited",
+						"Per-IP request rate limit exceeded.")
+					store.Record(ip, maskBearerKey(r), http.StatusTooManyRequests)
+					return
+				}
 			}
 			rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 			next.ServeHTTP(rec, r)

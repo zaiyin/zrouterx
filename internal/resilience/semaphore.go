@@ -326,6 +326,27 @@ func Block(key string, duration time.Duration) {
 	}()
 }
 
+// RunningForPrefix sums in-flight requests over every gate whose key starts
+// with prefix (a provider's "provider:" prefix covers all its accounts and
+// proxies). The least-busy combo strategy ranks members by it.
+func RunningForPrefix(prefix string) int {
+	semMu.Lock()
+	gates := make([]*gate, 0, len(semGates))
+	for key, g := range semGates {
+		if len(key) >= len(prefix) && key[:len(prefix)] == prefix {
+			gates = append(gates, g)
+		}
+	}
+	semMu.Unlock()
+	total := 0
+	for _, g := range gates {
+		g.mu.Lock()
+		total += g.running + len(g.queue)
+		g.mu.Unlock()
+	}
+	return total
+}
+
 // SemaphoreStat is a snapshot of one gate, for the dashboard.
 type SemaphoreStat struct {
 	Key            string `json:"key"`

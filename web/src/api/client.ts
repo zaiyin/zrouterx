@@ -76,6 +76,16 @@ export interface ProviderConnection {
   testStatus?: string | null
   lastError?: string | null
   lastErrorModel?: string | null
+  /** Quota captured from provider rate-limit response headers; absent when none sent. */
+  headerQuota?: {
+    requestsLimit?: number
+    requestsRemaining?: number
+    hasRequests?: boolean
+    tokensLimit?: number
+    tokensRemaining?: number
+    hasTokens?: boolean
+    capturedAt?: string
+  } | null
   lastErrorSource?: 'chat' | null
   displayName?: string | null
   assignedModel?: string | null
