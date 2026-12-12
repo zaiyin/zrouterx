@@ -639,6 +639,18 @@ export interface Settings {
   semanticCacheMaxEntries?: number
   /** A8: auto-group the combo model picker by capability (vision/reasoning/general). */
   comboCapabilityGrouping?: boolean
+  /** B5: serve GET /api/statusline JSON behind dashboard auth. */
+  statuslineEnabled?: boolean
+  /** B2: combo quota-wait backpressure instead of immediate 429. */
+  quotaWaitEnabled?: boolean
+  /** B2: quota-wait cap in seconds; 0/omitted = 60. */
+  quotaWaitMaxSeconds?: number
+  /** B7: reroute a combo to the first candidate whose context window fits. */
+  contextWindowFallbackEnabled?: boolean
+  /** B8: draw connections proportionally to data.scheduleWeight. */
+  weightedCredentialScheduling?: boolean
+  /** B10: reversible context compaction ([9rx-ref:id] + get_original_context). */
+  reversibleCompaction?: boolean
   autoUpdate?: boolean
   /**
    * "Check updates" toggle (default ON server-side): governs the version check

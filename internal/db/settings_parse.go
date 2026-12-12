@@ -313,7 +313,7 @@ func applyCacheSettings(s *SettingsData, raw map[string]any) {
 	if v, ok := raw["quotaWaitEnabled"].(bool); ok {
 		s.QuotaWaitEnabled = v
 	}
-	if v, ok := raw["quotaWaitMaxSeconds"].(float64); ok && v > 0 {
+	if v, ok := raw["quotaWaitMaxSeconds"].(float64); ok && v >= 0 {
 		s.QuotaWaitMaxSeconds = int(v)
 	}
 	if v, ok := raw["contextWindowFallbackEnabled"].(bool); ok {

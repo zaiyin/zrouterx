@@ -305,6 +305,12 @@
   let stickyRoundRobinLimit = $state(3)
   let comboStrategy = $state('first-model')
   let forceFallback = $state(false)
+  // v1.7.0 routing settings (backend since batch 5, toggles added later).
+  let contextWindowFallbackEnabled = $state(false)
+  let quotaWaitEnabled = $state(false)
+  let quotaWaitMaxSeconds = $state(0)
+  let weightedCredentialScheduling = $state(false)
+  let statuslineEnabled = $state(false)
 
   // Feature Visibility: ids of the sidebar entries this deployment hides. The
   // entry list itself lives in web/src/lib/nav.ts, shared with the sidebar.
@@ -382,6 +388,11 @@
       if (typeof settings.stickyRoundRobinLimit === 'number') stickyRoundRobinLimit = settings.stickyRoundRobinLimit
       if (typeof settings.comboStrategy === 'string') comboStrategy = settings.comboStrategy
       if (typeof settings.forceFallback === 'boolean') forceFallback = settings.forceFallback
+      if (typeof settings.contextWindowFallbackEnabled === 'boolean') contextWindowFallbackEnabled = settings.contextWindowFallbackEnabled
+      if (typeof settings.quotaWaitEnabled === 'boolean') quotaWaitEnabled = settings.quotaWaitEnabled
+      if (typeof settings.quotaWaitMaxSeconds === 'number') quotaWaitMaxSeconds = settings.quotaWaitMaxSeconds
+      if (typeof settings.weightedCredentialScheduling === 'boolean') weightedCredentialScheduling = settings.weightedCredentialScheduling
+      if (typeof settings.statuslineEnabled === 'boolean') statuslineEnabled = settings.statuslineEnabled
 
       // Global system prompt
       enableSystemPrompt = !!settings.systemPromptEnabled
@@ -423,6 +434,11 @@
         navOrder = normalizeNavOrder(s.navVisibility)
         if (s.comboStrategy) comboStrategy = String(s.comboStrategy)
         if (typeof s.forceFallback === 'boolean') forceFallback = s.forceFallback
+        if (typeof s.contextWindowFallbackEnabled === 'boolean') contextWindowFallbackEnabled = s.contextWindowFallbackEnabled
+        if (typeof s.quotaWaitEnabled === 'boolean') quotaWaitEnabled = s.quotaWaitEnabled
+        if (typeof s.quotaWaitMaxSeconds === 'number') quotaWaitMaxSeconds = s.quotaWaitMaxSeconds
+        if (typeof s.weightedCredentialScheduling === 'boolean') weightedCredentialScheduling = s.weightedCredentialScheduling
+        if (typeof s.statuslineEnabled === 'boolean') statuslineEnabled = s.statuslineEnabled
         enableSystemPrompt = !!s.systemPromptEnabled
         if (typeof s.systemPromptPrefix === 'string') systemPromptPrefix = s.systemPromptPrefix
         if (typeof s.systemPromptSuffix === 'string') systemPromptSuffix = s.systemPromptSuffix
@@ -576,6 +592,11 @@
         stickyRoundRobinLimit,
         comboStrategy,
         forceFallback,
+        contextWindowFallbackEnabled,
+        quotaWaitEnabled,
+        quotaWaitMaxSeconds: Math.max(0, Math.floor(quotaWaitMaxSeconds) || 0),
+        weightedCredentialScheduling,
+        statuslineEnabled,
         systemPromptEnabled: enableSystemPrompt,
         systemPromptPrefix,
         systemPromptSuffix,
@@ -1302,6 +1323,52 @@
           onChange={(v: boolean) => (forceFallback = v)}
         />
         <p class="text-[11px] text-text-subtle">{t('When every account is in cooldown, send the request through the account that frees up first instead of failing. Requests can still be rejected upstream.')}</p>
+
+        <Toggle
+          checked={contextWindowFallbackEnabled}
+          size="sm"
+          label={t('Context-Window Fallback (combo)')}
+          onChange={(v: boolean) => (contextWindowFallbackEnabled = v)}
+        />
+        <p class="text-[11px] text-text-subtle">{t('The combo automatically moves to a member whose context window fits this request, instead of failing on the first member.')}</p>
+
+        <Toggle
+          checked={quotaWaitEnabled}
+          size="sm"
+          label={t('Quota Wait (combo backpressure)')}
+          onChange={(v: boolean) => (quotaWaitEnabled = v)}
+        />
+        <p class="text-[11px] text-text-subtle">{t('When every combo member is quota-limited, the request waits and retries instead of failing with 429 right away. This waits for quota — it does not speed up responses.')}</p>
+        {#if quotaWaitEnabled}
+          <div class="space-y-1">
+            <label for="quota-wait-max" class="block font-semibold text-text-main">{t('Quota Wait Max (seconds)')}</label>
+            <input
+              id="quota-wait-max"
+              type="number"
+              bind:value={quotaWaitMaxSeconds}
+              min="0"
+              max="3600"
+              class="w-full px-3 py-2 rounded-lg bg-bg border border-border text-xs font-mono text-text-main focus:outline-none focus:border-brand-500"
+            />
+            <p class="text-[11px] text-text-subtle">{t('How long to wait before giving up. 0 = default 60 seconds.')}</p>
+          </div>
+        {/if}
+
+        <Toggle
+          checked={weightedCredentialScheduling}
+          size="sm"
+          label={t('Weighted Credential Scheduling')}
+          onChange={(v: boolean) => (weightedCredentialScheduling = v)}
+        />
+        <p class="text-[11px] text-text-subtle">{t('Connections are drawn in proportion to the scheduleWeight of each connection (set in connection data), not evenly.')}</p>
+
+        <Toggle
+          checked={statuslineEnabled}
+          size="sm"
+          label={t('Statusline Endpoint (/api/statusline)')}
+          onChange={(v: boolean) => (statuslineEnabled = v)}
+        />
+        <p class="text-[11px] text-text-subtle">{t('Serves a compact status JSON at GET /api/statusline, still behind dashboard login. OFF = 404.')}</p>
 
       </div>
     </Card>

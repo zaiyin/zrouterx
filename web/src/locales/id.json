@@ -1565,5 +1565,17 @@
   "Telegram — AICLUB": "Bergabung di Telegram — AICLUB",
   "Auto (detect from model name)": "Otomatis (deteksi dari nama model)",
   "OpenAI Effort": "OpenAI Effort",
-  "How thinking levels reach this endpoint. Auto guesses from the model name.": "Bagaimana level thinking dikirim ke endpoint ini. Otomatis menebak dari nama model."
+  "How thinking levels reach this endpoint. Auto guesses from the model name.": "Bagaimana level thinking dikirim ke endpoint ini. Otomatis menebak dari nama model.",
+  "Reversible Compaction": "Kompaksi Reversibel",
+  "Long context is squeezed with [9rx-ref:id] markers; the model can fetch the original content back via the get_original_context tool, so nothing is lost permanently.": "Konteks panjang dipadatkan dengan penanda [9rx-ref:id]; model bisa mengambil isi aslinya lagi lewat tool get_original_context, jadi tidak ada informasi yang hilang permanen.",
+  "Context-Window Fallback (combo)": "Fallback Context Window (combo)",
+  "The combo automatically moves to a member whose context window fits this request, instead of failing on the first member.": "Combo otomatis pindah ke member yang context window-nya muat untuk request ini, bukan gagal di member pertama.",
+  "Quota Wait (combo backpressure)": "Quota Wait (backpressure combo)",
+  "When every combo member is quota-limited, the request waits and retries instead of failing with 429 right away. This waits for quota — it does not speed up responses.": "Kalau semua member combo kena limit kuota, request menunggu lalu mencoba lagi, bukan langsung 429. Ini menunggu kuota — bukan mempercepat respon.",
+  "Quota Wait Max (seconds)": "Quota Wait Maks (detik)",
+  "How long to wait before giving up. 0 = default 60 seconds.": "Batas lama menunggu sebelum menyerah. 0 = default 60 detik.",
+  "Weighted Credential Scheduling": "Penjadwalan Kredensial Berbobot",
+  "Connections are drawn in proportion to the scheduleWeight of each connection (set in connection data), not evenly.": "Koneksi dipilih sebanding bobot scheduleWeight per koneksi (diatur di data koneksi), bukan rata.",
+  "Statusline Endpoint (/api/statusline)": "Endpoint Statusline (/api/statusline)",
+  "Serves a compact status JSON at GET /api/statusline, still behind dashboard login. OFF = 404.": "Menyajikan JSON status ringkas di GET /api/statusline, tetap di belakang login dashboard. OFF = 404."
 }

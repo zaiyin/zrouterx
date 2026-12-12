@@ -148,6 +148,9 @@
   // Paragraph dedup (thunderkex concept): collapse repeated paragraphs in
   // one request. Opt-in, default OFF — it rewrites user content.
   let paragraphDedupEnabled = $state(false)
+  // Reversible compaction (B10): context squeezer leaves [9rx-ref:id]
+  // markers so the model can fetch the original via get_original_context.
+  let reversibleCompaction = $state(false)
   let semanticCacheEnabled = $state(false)
   let semanticCacheTTL = $state('1440')
   let semanticCacheMaxEntries = $state('1000')
@@ -286,6 +289,7 @@
       if (typeof settings.customPrompt === 'string') customPrompt = settings.customPrompt
       if (typeof settings.loopGuardHintEnabled === 'boolean') loopGuardHintEnabled = settings.loopGuardHintEnabled
       if (typeof settings.paragraphDedupEnabled === 'boolean') paragraphDedupEnabled = settings.paragraphDedupEnabled
+      if (typeof settings.reversibleCompaction === 'boolean') reversibleCompaction = settings.reversibleCompaction
       if (typeof settings.semanticCacheEnabled === 'boolean') semanticCacheEnabled = settings.semanticCacheEnabled
       if (typeof settings.semanticCacheTTL === 'number' && settings.semanticCacheTTL > 0) semanticCacheTTL = String(settings.semanticCacheTTL)
       if (typeof settings.semanticCacheMaxEntries === 'number' && settings.semanticCacheMaxEntries > 0) semanticCacheMaxEntries = String(settings.semanticCacheMaxEntries)
@@ -301,12 +305,14 @@
     }
   })
 
-  async function patchSetting(patch: Partial<Settings>) {
+  async function patchSetting(patch: Partial<Settings>): Promise<boolean> {
     try {
       await api.updateSettings(patch)
       onRefresh?.()
+      return true
     } catch (error) {
       console.error('Error updating setting:', error)
+      return false
     }
   }
 
@@ -785,6 +791,13 @@ f6e5d4c3b2a1   redis:7-alpine "docker-entrypoint.s…"   2 hours ago     Up 2 ho
   function handleToggleParagraphDedup(value: boolean) {
     paragraphDedupEnabled = value
     patchSetting({ paragraphDedupEnabled: value })
+  }
+
+  async function handleToggleReversibleCompaction(value: boolean) {
+    reversibleCompaction = value
+    if (!(await patchSetting({ reversibleCompaction: value }))) {
+      reversibleCompaction = !value
+    }
   }
 
   function copyInstallCommand() {
@@ -1977,6 +1990,25 @@ f6e5d4c3b2a1   redis:7-alpine "docker-entrypoint.s…"   2 hours ago     Up 2 ho
         <Toggle
           checked={loopGuardHintEnabled}
           onChange={() => handleToggleLoopGuardHint(!loopGuardHintEnabled)}
+        />
+      </div>
+    </div>
+
+    <!-- 9. Reversible compaction (context squeezed, original retrievable) -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-4 mt-4 border-t border-border">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <p class="font-medium">{t('Reversible Compaction')}</p>
+          <span class="text-xs px-2 py-0.5 rounded font-medium {reversibleCompaction ? 'bg-success/15 text-success' : 'bg-surface-3 text-text-muted'}">
+            {reversibleCompaction ? 'Active' : 'Disabled'}
+          </span>
+        </div>
+        <p class="text-xs text-text-muted mt-0.5">{t('Long context is squeezed with [9rx-ref:id] markers; the model can fetch the original content back via the get_original_context tool, so nothing is lost permanently.')}</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <Toggle
+          checked={reversibleCompaction}
+          onChange={() => handleToggleReversibleCompaction(!reversibleCompaction)}
         />
       </div>
     </div>
