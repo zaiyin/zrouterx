@@ -5,7 +5,8 @@
   import Card from '../lib/ui/Card.svelte'
   import Button from '../lib/ui/Button.svelte'
   import UsageChart from './analytics/UsageChart.svelte'
-  import { api, type MonitoringResponse } from '../api/client'
+  import { api, type MonitoringResponse, type ProviderNode } from '../api/client'
+  import { providerDisplayName } from '../lib/providerDisplay'
 
   type Period = '1d' | '7d' | '30d' | '90d'
 
@@ -20,6 +21,7 @@
   let viewMode = $state<'tokens' | 'costs'>('tokens')
   let hourly = $state(false)
   let data = $state<MonitoringResponse | null>(null)
+  let providerNodes = $state<ProviderNode[]>([])
   let loading = $state(true)
   let error = $state('')
 
@@ -27,7 +29,12 @@
     loading = true
     error = ''
     try {
-      data = await api.getMonitoring(period)
+      const [monitoring, nodes] = await Promise.all([
+        api.getMonitoring(period),
+        api.getProviderNodes().catch(() => [] as ProviderNode[]),
+      ])
+      data = monitoring
+      providerNodes = nodes
     } catch (e) {
       error = e instanceof Error ? e.message : 'Failed to load monitoring data.'
     } finally {
@@ -197,7 +204,7 @@
               <li class="flex items-center justify-between gap-3 py-2.5">
                 <div class="min-w-0">
                   <span class="mr-2 text-xs font-semibold text-text-subtle">#{i + 1}</span>
-                  <span class="font-medium text-text-main">{row.provider}</span>
+                  <span class="font-medium text-text-main" title={row.provider}>{providerDisplayName(row.provider, providerNodes)}</span>
                   <span class="ml-2 text-xs text-text-muted">{row.requests.toLocaleString()} req</span>
                 </div>
                 <div class="shrink-0 text-right text-sm">
@@ -222,7 +229,7 @@
               <li class="flex items-center justify-between gap-3 py-2.5">
                 <div class="min-w-0">
                   <span class="mr-2 text-xs font-semibold text-text-subtle">#{i + 1}</span>
-                  <span class="font-medium text-text-main">{row.provider}</span>
+                  <span class="font-medium text-text-main" title={row.provider}>{providerDisplayName(row.provider, providerNodes)}</span>
                   <span class="ml-2 text-xs text-text-muted">{row.samples} samples</span>
                 </div>
                 <div class="shrink-0 text-right text-sm">
@@ -245,7 +252,7 @@
               <li class="flex items-center justify-between gap-3 py-2.5">
                 <div class="min-w-0 truncate">
                   <span class="mr-2 text-xs font-semibold text-text-subtle">#{i + 1}</span>
-                  <span class="font-medium text-text-main">{row.provider}/{row.model}</span>
+                  <span class="font-medium text-text-main" title="{row.provider}/{row.model}">{providerDisplayName(row.provider, providerNodes)}/{row.model}</span>
                   <span class="ml-2 text-xs text-text-muted">{row.requests.toLocaleString()} req</span>
                 </div>
                 <div class="shrink-0 text-right text-sm">

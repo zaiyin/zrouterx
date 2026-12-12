@@ -8,15 +8,19 @@
   import Toggle from '../../lib/ui/Toggle.svelte'
   import type { CapacityAdapterState } from './types'
   import { getModelCaps } from '../../lib/models'
+  import type { ProviderNode } from '../../api/client'
+  import { modelRefDisplayName } from '../../lib/providerDisplay'
 
   interface Props {
     capacityAdapter: CapacityAdapterState
+    providerNodes?: ProviderNode[]
     onSaveAdapter: (next: CapacityAdapterState) => void
     onOpenModelPicker: (target: 'vision' | 'audio') => void
   }
 
   let {
     capacityAdapter,
+    providerNodes = [],
     onSaveAdapter,
     onOpenModelPicker,
   }: Props = $props()
@@ -92,7 +96,7 @@
                   <code
                     class="group/chip inline-flex min-w-0 max-w-full items-center gap-1 rounded bg-black/5 dark:bg-white/5 px-1.5 py-0.5 font-mono text-xs text-text-muted"
                   >
-                    <span class="min-w-0 max-w-[28rem] truncate" title={model}>{model}</span>
+                    <span class="min-w-0 max-w-[28rem] truncate" title={model}>{modelRefDisplayName(model, providerNodes)}</span>
                     {#if vcaps.vision}
                       <Eye class="w-3 h-3 text-blue-500 shrink-0" title={t('Vision — Supports image input')} />
                     {/if}
@@ -187,7 +191,7 @@
                   <code
                     class="group/chip inline-flex min-w-0 max-w-full items-center gap-1 rounded bg-black/5 dark:bg-white/5 px-1.5 py-0.5 font-mono text-xs text-text-muted"
                   >
-                    <span class="min-w-0 max-w-[28rem] truncate" title={model}>{model}</span>
+                    <span class="min-w-0 max-w-[28rem] truncate" title={model}>{modelRefDisplayName(model, providerNodes)}</span>
                     <button
                       type="button"
                       onclick={() => moveAdapterModel('audioInput', idx, -1)}

@@ -4,6 +4,7 @@
   import { t } from '../../lib/i18n.svelte'
   import { matchMemberRow, parseMember, sameProvider } from './comboMatch'
   import type { ActiveRequestItem, RecentRequestItem } from './types'
+  import { providerDisplayName, type ProviderNodeLike } from '../../lib/providerDisplay'
 
   interface Props {
     /** Combo definitions: name, member ids ("provider/model"), strategy. */
@@ -12,13 +13,15 @@
     recentRequests?: RecentRequestItem[]
     /** Provider that last failed, straight from the usage stream. */
     errorProvider?: string
+    providerNodes?: ProviderNodeLike[]
   }
 
   let {
     combos = [],
     activeRequests = [],
     recentRequests = [],
-    errorProvider = ''
+    errorProvider = '',
+    providerNodes = []
   }: Props = $props()
 
   type Status = 'idle' | 'trying' | 'connected' | 'failed'
@@ -199,9 +202,9 @@
 
           <div class="cf-row-card">
             <div class="cf-row-main">
-              <span class="cf-avatar" style="--tint: {step.color};">{initials(step.provider)}</span>
+              <span class="cf-avatar" style="--tint: {step.color};">{initials(providerDisplayName(step.provider, providerNodes))}</span>
               <span class="cf-row-names">
-                <strong>{step.provider}</strong>
+                <strong title={step.provider}>{providerDisplayName(step.provider, providerNodes)}</strong>
                 <small title={step.model || step.provider}>{step.model || '—'}</small>
               </span>
               {#if step.latency > 0}
@@ -224,7 +227,7 @@
             {#if step.status === 'failed' && steps[i + 1]}
               <p class="cf-handoff">
                 <span class="material-symbols-outlined cf-ico">south</span>
-                failed, moving to #{i + 2} {steps[i + 1].provider}
+                failed, moving to #{i + 2} {providerDisplayName(steps[i + 1].provider, providerNodes)}
               </p>
             {:else if step.status === 'connected'}
               <p class="cf-handoff cf-handoff-ok">

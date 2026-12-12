@@ -1555,8 +1555,15 @@ func (h *DashboardHandler) writeConnectionModels(w http.ResponseWriter, r *http.
 	}
 
 	// OpenAI-compatible aggregators with a live /v1/models catalogue. The
-	// connection's key is the only credential these need.
-	if listURL := providers.ModelsListURL(conn.Provider); listURL != "" {
+	// connection's key is the only credential these need. Providers without
+	// a hand-registered catalogue URL fall back to the /models sibling of
+	// their chat-completions BaseURL, so Import works on every API-key
+	// provider page instead of only the hand-listed few.
+	listURL := providers.ModelsListURL(conn.Provider)
+	if listURL == "" {
+		listURL = providers.DerivedModelsListURL(conn.Provider)
+	}
+	if listURL != "" {
 		token := connData.APIKey
 		if token == "" {
 			token = connData.AccessToken
@@ -1576,7 +1583,11 @@ func (h *DashboardHandler) writeConnectionModels(w http.ResponseWriter, r *http.
 			return
 		}
 		if status != http.StatusOK {
-			handlerutil.WriteJSONError(w, status, fmt.Sprintf("failed to fetch models: %d", status))
+			detail := strings.TrimSpace(string(body))
+			if len(detail) > 300 {
+				detail = detail[:300]
+			}
+			handlerutil.WriteJSONError(w, status, fmt.Sprintf("failed to fetch models from %s: HTTP %d %s", listURL, status, detail))
 			return
 		}
 		var listResp struct {

@@ -5,6 +5,7 @@
   import { isLongRange, LONG_POLLS, SHORT_POLLS } from '../../lib/pollPacing'
   import { api, getAuthHeaders, normalizeLastError, type ProviderConnection, type ProviderNode } from '../../api/client'
   import { PROVIDER_CATALOG } from '../../lib/providers'
+  import { modelRefDisplayName, providerDisplayName } from '../../lib/providerDisplay'
   import {
     USAGE_SECTION_BY_TAB,
     USAGE_SECTION_BY_VALUE,
@@ -491,9 +492,9 @@
     if (fallbackName && fallbackName !== providerId) {
       const trimmed = fallbackName.trim()
       if (!/^\d+$/.test(trimmed) && !trimmed.includes('@')) return formatEmailLabel(fallbackName, $emailPrivacy)
-      return providerId
+      return providerDisplayName(providerId, providerNodes)
     }
-    return providerId
+    return providerDisplayName(providerId, providerNodes)
   }
 
   let topologyProviders = $derived.by(() => {
@@ -716,6 +717,7 @@
           {#if comboFlowOpen}
             <div class="p-5">
               <ComboFlowCard
+                {providerNodes}
                 combos={comboDefs}
                 {activeRequests}
                 recentRequests={stats.recentRequests || []}
@@ -884,7 +886,7 @@
                     {#if req.loopWarning}
                       <span class="material-symbols-outlined text-[12px] text-amber-500 shrink-0" aria-hidden="true">warning</span>
                     {/if}
-                    <span class="truncate">{req.model}</span>
+                    <span class="truncate">{modelRefDisplayName(req.model, providerNodes)}</span>
                   </span>
                 </td>
                 <td class="py-1.5 pr-3 text-right whitespace-nowrap">

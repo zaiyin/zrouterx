@@ -310,6 +310,32 @@ func ModelsListURL(provider string) string {
 	return modelsListURL[strings.ToLower(provider)]
 }
 
+// DerivedModelsListURL derives the OpenAI-style GET /models endpoint from a
+// registry provider's chat-completions BaseURL (…/v1/chat/completions →
+// …/v1/models). It is the generic import path for API-key providers that
+// have no hand-registered catalogue URL: without it their provider page
+// showed an empty Available Models list and no Import button even though
+// the endpoint answers /models with the connection's own key (nararoute).
+// Web-cookie lanes are excluded — their BaseURL is a web session endpoint,
+// not an OpenAI API — as are non-chat-completions shapes (Anthropic
+// /messages, Gemini generateContent, media), whose catalogue is not at a
+// derivable /models sibling.
+func DerivedModelsListURL(provider string) string {
+	meta, ok := ProviderRegistry[strings.ToLower(provider)]
+	if !ok || meta.Category == CategoryWebCookie {
+		return ""
+	}
+	cfg, ok := KnownProviders[strings.ToLower(provider)]
+	if !ok {
+		return ""
+	}
+	base, _, _ := strings.Cut(cfg.BaseURL, "?")
+	if !strings.HasSuffix(base, "/chat/completions") {
+		return ""
+	}
+	return strings.TrimSuffix(base, "/chat/completions") + "/models"
+}
+
 // AnthropicBetaRedactThinking asks Anthropic to return thinking blocks as a
 // signature only. That is right for clients that never render thinking, but it
 // blanks the very summaries a client requested with
@@ -1054,11 +1080,6 @@ var KnownProviders = map[string]ProviderConfig{
 		AuthScheme:     "bearer",
 		ThinkingFormat: "openai",
 	},
-	"volcengine-ark": {
-		BaseURL:    "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
-	},
 	"xiaomi-mimo": {
 		BaseURL:    "https://api.xiaomimimo.com/v1/chat/completions",
 		AuthHeader: "Authorization",
@@ -1308,30 +1329,18 @@ var KnownProviders = map[string]ProviderConfig{
 	// Qwen Cloud: mechanical passthrough from the OmniRoute open-sse registry
 	// (pinned 632d84f5).
 	"qwen-cloud": {
-		BaseURL:    "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
-	},
-	// Alibaba Cloud Model Studio: mechanical passthrough from the OmniRoute open-sse registry
-	// (pinned 632d84f5).
-	"alibaba": {
-		BaseURL:    "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
+		BaseURL:              "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+		AuthHeader:           "Authorization",
+		AuthScheme:           "bearer",
+		PreserveCacheControl: true, // inherited from the removed alims-intl duplicate (same DashScope host)
 	},
 	// Qwen Cloud Token Plan: mechanical passthrough from the OmniRoute open-sse registry
 	// (pinned 632d84f5).
 	"qwen-cloud-token-plan": {
-		BaseURL:    "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
-	},
-	// Xiaomi MiMo Token Plan: mechanical passthrough from the OmniRoute open-sse registry
-	// (pinned 632d84f5).
-	"xiaomi-mimo-token-plan": {
-		BaseURL:    "https://token-plan-sgp.xiaomimimo.com/v1/chat/completions",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
+		BaseURL:              "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions",
+		AuthHeader:           "Authorization",
+		AuthScheme:           "bearer",
+		PreserveCacheControl: true, // inherited from the removed alitp-intl duplicate (same token-plan host)
 	},
 	// Baichuan: mechanical passthrough from the OmniRoute open-sse registry
 	// (pinned 632d84f5).
@@ -1343,13 +1352,6 @@ var KnownProviders = map[string]ProviderConfig{
 	// Volcengine: mechanical passthrough from the OmniRoute open-sse registry
 	// (pinned 632d84f5).
 	"volcengine": {
-		BaseURL:    "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
-	},
-	// Doubao: mechanical passthrough from the OmniRoute open-sse registry
-	// (pinned 632d84f5).
-	"doubao": {
 		BaseURL:    "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
 		AuthHeader: "Authorization",
 		AuthScheme: "bearer",
@@ -1506,13 +1508,6 @@ var KnownProviders = map[string]ProviderConfig{
 	// (pinned 632d84f5).
 	"grokified": {
 		BaseURL:    "https://api.grokified.com/v1/chat/completions",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
-	},
-	// Featherless AI: mechanical passthrough from the OmniRoute open-sse registry
-	// (pinned 632d84f5).
-	"featherless-ai": {
-		BaseURL:    "https://api.featherless.ai/v1/chat/completions",
 		AuthHeader: "Authorization",
 		AuthScheme: "bearer",
 	},
@@ -1894,13 +1889,6 @@ var KnownProviders = map[string]ProviderConfig{
 	// (pinned 632d84f5).
 	"nanogpt": {
 		BaseURL:    "https://nano-gpt.com/api/v1/chat/completions",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
-	},
-	// NaraRouter: mechanical passthrough from the OmniRoute open-sse registry
-	// (pinned 632d84f5).
-	"nara": {
-		BaseURL:    "https://router.bynara.id/v1/chat/completions",
 		AuthHeader: "Authorization",
 		AuthScheme: "bearer",
 	},
@@ -2304,14 +2292,6 @@ var KnownProviders = map[string]ProviderConfig{
 		ThinkingFormat: "openai",
 		Hidden:         true,
 	},
-	"alitp-intl": {
-		// Token Plan is served from the .maas host under the compatible-mode
-		// path, not the bare /v1 path (upstream registry/alitp-intl.js:23).
-		BaseURL:              "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions",
-		AuthHeader:           "Authorization",
-		AuthScheme:           "bearer",
-		PreserveCacheControl: true,
-	},
 	"fish-audio": {
 		BaseURL:    "https://api.fish.audio/v1/tts",
 		AuthHeader: "Authorization",
@@ -2447,11 +2427,6 @@ var KnownProviders = map[string]ProviderConfig{
 			"anthropic-version": "2023-06-01",
 		},
 	},
-	"kimi-coding": {
-		BaseURL:    "https://api.kimi.com/coding/v1/chat/completions",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
-	},
 	"claude": {
 		BaseURL:    "https://api.anthropic.com/v1/messages",
 		AuthHeader: "x-api-key",
@@ -2491,13 +2466,6 @@ var KnownProviders = map[string]ProviderConfig{
 		// field. Declaring the format keeps the pass from forwarding a
 		// reasoning dialect the envelope does not carry.
 		ThinkingFormat: "kiro",
-	},
-	// Amazon Q rides the same Kiro AWS endpoint (OmniRoute KiroExecutor("amazon-q")
-	// pattern, pinned 632d84f5).
-	"amazon-q": {
-		BaseURL:    "https://q.us-east-1.amazonaws.com/generateAssistantResponse",
-		AuthHeader: "Authorization",
-		AuthScheme: "bearer",
 	},
 	"bedrock": {
 		// The executor substitutes the region per request and signs each request with
@@ -2912,12 +2880,6 @@ var KnownProviders = map[string]ProviderConfig{
 		AuthScheme:   "bearer",
 		SearchURL:    "https://www.googleapis.com/customsearch/v1",
 		SearchMethod: "GET",
-	},
-	"alims-intl": {
-		BaseURL:              "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
-		AuthHeader:           "Authorization",
-		AuthScheme:           "bearer",
-		PreserveCacheControl: true,
 	},
 	"api-airforce": {
 		BaseURL:    "https://api.airforce/v1/chat/completions",

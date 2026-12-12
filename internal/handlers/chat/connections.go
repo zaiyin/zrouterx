@@ -307,7 +307,7 @@ func (h *ChatHandler) getBestConnectionWithContext(ctx context.Context, provider
 		// this check a connection for provider A could serve provider B and
 		// send A's credentials to B's upstream (upstream getProviderCredentials
 		// always scopes the lookup to the provider).
-		if conn.Provider != provider {
+		if conn.Provider != provider && providers.ResolveAlias(conn.Provider) != providers.ResolveAlias(provider) {
 			return nil, nil, fmt.Errorf("connection %s belongs to provider %s, not %s", connectionID, conn.Provider, provider)
 		}
 		// Upstream resolves the pin inside availableConnections
@@ -345,6 +345,17 @@ func (h *ChatHandler) getBestConnectionWithContext(ctx context.Context, provider
 		connections, queryErr := h.Repo.GetProviderConnections(provider, true)
 		if queryErr != nil {
 			return nil, nil, fmt.Errorf("failed to query connections for %s: %w", provider, queryErr)
+		}
+		if len(connections) == 0 {
+			// Connections stored under a removed duplicate's id (or an alias
+			// spelling) resolve to this provider; consult those rows before
+			// declaring the provider connectionless.
+			for _, legacyID := range providers.LegacyProviderIDs(providers.ResolveAlias(provider)) {
+				legacyConns, legacyErr := h.Repo.GetProviderConnections(legacyID, true)
+				if legacyErr == nil && len(legacyConns) > 0 {
+					connections = append(connections, legacyConns...)
+				}
+			}
 		}
 		if len(connections) == 0 {
 			if fallbackProvider, ok := CredentialFallbacks[provider]; ok {

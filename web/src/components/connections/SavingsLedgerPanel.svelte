@@ -8,6 +8,7 @@
   import { RefreshCw } from 'lucide-svelte'
   import { currentCurrency } from '../../lib/currency.svelte'
   import { rateFor, type DisplayCurrency } from '../../lib/currency'
+  import { modelRefDisplayName, providerDisplayName } from '../../lib/providerDisplay'
 
   // Savings Ledger (C2): one honest USD figure for the window, converted to
   // the operator's display currency with the manually-set rate. No live FX
@@ -128,7 +129,7 @@
           <p class="mt-2 font-semibold text-text-main">{sourceLabel[s.source] ?? s.source}</p>
           {#each s.top5 ?? [] as row (row.provider ?? row.model)}
             <p class="text-text-muted">
-              {row.provider ?? row.model}: {row.tokensSaved.toLocaleString()} tokens
+              {row.provider ? providerDisplayName(row.provider) : modelRefDisplayName(row.model)}: {row.tokensSaved.toLocaleString()} tokens
               {#if row.usd > 0}· ${row.usd.toFixed(2)}{/if}
             </p>
           {/each}

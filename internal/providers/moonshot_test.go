@@ -55,7 +55,7 @@ func TestMoonshotPinnedCatalogAndBrand(t *testing.T) {
 	if ResolveAlias("km") != "kimi" || ResolveAlias("ms") != "modelscope" || ResolveAlias("moonshot") != "moonshot" {
 		t.Fatal("provider aliases were conflated")
 	}
-	if KnownProviders["kimi"].BaseURL != "https://api.kimi.com/coding/v1/chat/completions" || KnownProviders["kimi-coding"].BaseURL != KnownProviders["kimi"].BaseURL {
+	if KnownProviders["kimi"].BaseURL != "https://api.kimi.com/coding/v1/chat/completions" || ResolveAlias("kimi-coding") != "kimi" {
 		t.Fatal("Kimi Code transport changed")
 	}
 	if _, exists := ProviderRegistry["dify"]; exists {

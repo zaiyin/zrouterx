@@ -12,7 +12,8 @@
     Plus,
     X
   } from 'lucide-svelte'
-  import type { Combo, ComboRulesPreview, SmartRule } from '../../api/client'
+  import type { Combo, ComboRulesPreview, ProviderNode, SmartRule } from '../../api/client'
+  import { modelRefDisplayName } from '../../lib/providerDisplay'
   import { api } from '../../api/client'
   import { getModelCaps } from '../../lib/models'
   import Button from '../../lib/ui/Button.svelte'
@@ -39,6 +40,7 @@
   interface Props {
     isOpen: boolean
     editingCombo: Combo | null
+    providerNodes?: ProviderNode[]
     models: string[]
     isSaving?: boolean
     /** Server-side refusal (e.g. the name collides with a combo, alias or
@@ -91,6 +93,7 @@
   let {
     isOpen,
     editingCombo,
+    providerNodes = [],
     models,
     isSaving = false,
     saveError = '',
@@ -691,7 +694,7 @@
                 class="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-text-main"
                 title={owner ? `owned by rule ${owner.id}` : 'already a member'}
               >
-                <span class="truncate max-w-[220px]">{member}</span>
+                <span class="truncate max-w-[220px]" title={member}>{modelRefDisplayName(member, providerNodes)}</span>
                 {#if owner}
                   <button
                     type="button"
@@ -879,7 +882,7 @@
                         {res.ok ? 'check_circle' : 'cancel'}
                       </span>
                     {/if}
-                    <span>{model}</span>
+                    <span title={model}>{modelRefDisplayName(model, providerNodes)}</span>
                     {#if res?.ok}
                       <span class="text-[10px] opacity-75 font-sans font-normal">{res.latencyMs}ms</span>
                     {/if}

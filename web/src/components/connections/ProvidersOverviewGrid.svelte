@@ -8,7 +8,7 @@
   import Button from '../../lib/ui/Button.svelte'
   import { PROVIDER_CATALOG, isChatProvider } from '../../lib/providers'
   import ProviderCard from './ProviderCard.svelte'
-  import { getProviderStats, matchesFilter, matchesSearch, providerAuthTypes, type ProviderStatusFilter } from './types'
+  import { getProviderStats, isShadowedByCustomNode, matchesFilter, matchesSearch, providerAuthTypes, type ProviderStatusFilter } from './types'
   import { SWEEP_TIMEOUT_MS, runBoundedSweep } from './boundedSweep'
   interface Props {
     connections: ProviderConnection[]
@@ -78,6 +78,7 @@
     PROVIDER_CATALOG
       .filter((p) => isChatProvider(p) && !p.hidden && p.category === 'oauth' && matchesSearch(p.name, searchQuery, p.id, p.alias) && matchesFilter(getProviderStats(connections, p.id, providerAuthTypes(p, ['oauth'])), statusFilter))
       .map((p) => ({ ...p, stats: getProviderStats(connections, p.id, providerAuthTypes(p, ['oauth'])) }))
+      .filter((p) => !isShadowedByCustomNode(p, providerNodes, getProviderStats(connections, p.id).total))
       .sort((a, b) => (b.stats.connected > 0 ? 1 : 0) - (a.stats.connected > 0 ? 1 : 0) || a.name.localeCompare(b.name))
   )
 
@@ -86,6 +87,7 @@
     PROVIDER_CATALOG
       .filter((p) => isChatProvider(p) && !p.hidden && (p.category === 'free' || p.category === 'freeTier') && matchesSearch(p.name, searchQuery, p.id, p.alias) && matchesFilter(getProviderStats(connections, p.id), statusFilter, p.noAuth))
       .map((p) => ({ ...p, stats: getProviderStats(connections, p.id) }))
+      .filter((p) => !isShadowedByCustomNode(p, providerNodes, p.stats.total))
       .sort((a, b) => (b.stats.connected > 0 || b.noAuth ? 1 : 0) - (a.stats.connected > 0 || a.noAuth ? 1 : 0) || a.name.localeCompare(b.name))
   )
 
@@ -94,6 +96,7 @@
     PROVIDER_CATALOG
       .filter((p) => isChatProvider(p) && !p.hidden && (p.category === 'apikey') && matchesSearch(p.name, searchQuery, p.id, p.alias) && matchesFilter(getProviderStats(connections, p.id, providerAuthTypes(p, ['apikey', 'api_key'])), statusFilter))
       .map((p) => ({ ...p, stats: getProviderStats(connections, p.id, providerAuthTypes(p, ['apikey', 'api_key'])) }))
+      .filter((p) => !isShadowedByCustomNode(p, providerNodes, getProviderStats(connections, p.id).total))
       .sort((a, b) => (b.stats.connected > 0 ? 1 : 0) - (a.stats.connected > 0 ? 1 : 0) || a.name.localeCompare(b.name))
   )
 
@@ -103,6 +106,7 @@
   let webCookieProviders = $derived(
     PROVIDER_CATALOG.filter((p) => isChatProvider(p) && !p.hidden && p.category === 'webCookie' && matchesSearch(p.name, searchQuery, p.id, p.alias) && matchesFilter(getProviderStats(connections, p.id), statusFilter))
       .map((p) => ({ ...p, stats: getProviderStats(connections, p.id) }))
+      .filter((p) => !isShadowedByCustomNode(p, providerNodes, p.stats.total))
       .sort((a, b) => a.name.localeCompare(b.name))
   )
 

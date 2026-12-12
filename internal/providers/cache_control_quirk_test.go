@@ -9,7 +9,7 @@ import "testing"
 // markers from the content blocks for every other provider, and these four
 // gateways answer 400 when the markers are missing.
 func TestPreservesCacheControl(t *testing.T) {
-	registered := []string{"alicode", "alicode-intl", "alitp-intl", "alims-intl"}
+	registered := []string{"alicode", "alicode-intl", "qwen-cloud-token-plan", "qwen-cloud"}
 	for _, provider := range registered {
 		if !PreservesCacheControl(provider) {
 			t.Errorf("%s must keep the cache_control markers", provider)

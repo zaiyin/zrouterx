@@ -29,6 +29,7 @@
   import ModelPickerModal from './ModelPickerModal.svelte'
   import { removeDeadDraftModels, isStoppedProbeError } from './pickerData'
   import CapacityAdapterSection from './CapacityAdapterSection.svelte'
+  import { modelRefDisplayName } from '../../lib/providerDisplay'
   import ConfirmModal from '../../lib/ui/ConfirmModal.svelte'
   import { copyToClipboard } from '../../lib/clipboard'
   import { pushEscapeHandler } from '../../lib/ui/escapeStack'
@@ -930,7 +931,7 @@
               <span
                 class="inline-flex items-center gap-1 rounded-full border border-brand-500 bg-brand-500/10 py-0.5 pr-1 pl-2.5 text-[11px] font-medium text-brand-500"
               >
-                <span class="max-w-56 truncate">{member}</span>
+                <span class="max-w-56 truncate" title={member}>{modelRefDisplayName(member, providerNodes)}</span>
                 <button
                   type="button"
                   onclick={() => toggleArenaMember(member)}
@@ -963,7 +964,7 @@
           {#each arenaResults as res (res.member)}
             <div class="rounded-lg border border-border bg-surface-2 p-3 space-y-1">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-text-main">{res.member}</span>
+                <span class="text-xs font-bold text-text-main" title={res.member}>{modelRefDisplayName(res.member, providerNodes)}</span>
                 {#if res.latencyMs}
                   <span class="text-[11px] text-text-muted">{res.latencyMs}ms</span>
                 {/if}
@@ -1013,6 +1014,7 @@
         {#each filteredCombos as combo (combo.id)}
           <ComboCard
             {combo}
+            {providerNodes}
             strategyInfo={comboStrategies[combo.name]}
             globalStrategy={globalComboStrategy}
             {copiedId}
@@ -1041,6 +1043,7 @@
   <!-- Vision / Audio Adapter Section -->
   <CapacityAdapterSection
     {capacityAdapter}
+    {providerNodes}
     onSaveAdapter={saveCapacityAdapter}
     onOpenModelPicker={openModelPicker}
   />
@@ -1051,6 +1054,7 @@
   <CreateComboModal
     isOpen={isCreatingOpen}
     {editingCombo}
+    {providerNodes}
     models={modalModels}
     isSaving={isSavingCombo}
     saveError={comboSaveError}
@@ -1169,7 +1173,7 @@
               ? 'border-brand-500 bg-brand-500/10 text-brand-500'
               : 'border-border text-text-muted hover:text-text-main'}"
           >
-            <span class="min-w-0 flex-1 truncate">{candidate}</span>
+            <span class="min-w-0 flex-1 truncate" title={candidate}>{modelRefDisplayName(candidate, providerNodes)}</span>
             {#if arenaMembers.includes(candidate)}
               <Check class="h-4 w-4 shrink-0" />
             {/if}

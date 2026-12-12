@@ -14,7 +14,8 @@
     Wand2,
     X
   } from 'lucide-svelte'
-  import type { Combo } from '../../api/client'
+  import type { Combo, ProviderNode } from '../../api/client'
+  import { modelRefDisplayName } from '../../lib/providerDisplay'
   import Card from '../../lib/ui/Card.svelte'
   import {
     comboStrategyOptions,
@@ -37,6 +38,7 @@
 
   interface Props {
     combo: Combo
+    providerNodes?: ProviderNode[]
     strategyInfo?: ComboStrategyInfo
     globalStrategy?: string | null
     copiedId?: string | null
@@ -64,6 +66,7 @@
 
   let {
     combo,
+    providerNodes = [],
     strategyInfo = {},
     globalStrategy = null,
     copiedId = null,
@@ -170,7 +173,7 @@
                      to 4 ragged lines; it now ellipsizes in place and hands the
                      full name to the tooltip, while the capability icons stay
                      pinned at the pill's right edge. -->
-                <span class="min-w-0 max-w-[28rem] truncate" title={model}>{model}</span>
+                <span class="min-w-0 max-w-[28rem] truncate" title={model}>{modelRefDisplayName(model, providerNodes)}</span>
                 {#if res?.ok}
                   <span class="text-[10px] opacity-75 font-sans font-normal">{res.latencyMs}ms</span>
                 {/if}

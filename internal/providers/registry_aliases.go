@@ -101,7 +101,6 @@ var RegistryAliases = map[string]string{
 	"tinyfish":            "tinyfish",
 	"v1m":                 "v1m",
 	"vercel-ai-gateway":   "vercel",
-	"volcengine-ark":      "ark",
 	"voyage-ai":           "voyage",
 	"xiaomi-mimo":         "mimo",
 	"xiaomi-tokenplan":    "xmtp",

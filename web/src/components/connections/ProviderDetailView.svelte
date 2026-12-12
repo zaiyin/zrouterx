@@ -5568,7 +5568,7 @@
       >
         <span class="material-symbols-outlined text-sm">add</span>{t('Add Model')}</button>
 
-      {#if (providerId === 'cline' || providerId === 'clinepass' || providerId === 'qoder' || providerId === 'qoder-cn' || providerId === 'commandcode' || providerId === 'vercel-ai-gateway' || providerId === 'chutes' || providerId === 'nvidia' || providerId === 'ollama' || providerId === 'openrouter' || providerId === 'devin-desktop' || providerId === 'ghe-copilot') && providerConnections.some((c) => c.isActive !== 0)}
+      {#if canListLiveModels && providerConnections.some((c) => c.isActive !== 0)}
         <button
           type="button"
           onclick={handleImportLiveCatalogModels}

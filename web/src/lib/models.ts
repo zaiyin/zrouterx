@@ -73,8 +73,6 @@ export const PROVIDER_ID_TO_ALIAS: Record<string, string> = {
   "tokenharbor": "tokenharbor",
   "alicode": "alicode",
   "alicode-intl": "alicode-intl",
-  "alims-intl": "alims-intl",
-  "alitp-intl": "alitp-intl",
   "anthropic": "anthropic",
   "antigravity": "ag",
   "api-airforce": "af",
@@ -164,7 +162,6 @@ export const PROVIDER_ID_TO_ALIAS: Record<string, string> = {
   "onomeo": "onomeo",
   "ofoxai": "ofoxai",
   "navy": "navy",
-  "nara": "nara",
   "nanogpt": "nanogpt",
   "naga-ac": "naga",
   "mnn-ai": "mnn-ai",
@@ -219,7 +216,6 @@ export const PROVIDER_ID_TO_ALIAS: Record<string, string> = {
   "openvecta": "openvecta",
   "kie": "kie",
   "ovhcloud": "ovhcloud",
-  "featherless-ai": "featherless-ai",
   "grokified": "grokified",
   "predibase": "predibase",
   "modal": "mdl",
@@ -239,12 +235,9 @@ export const PROVIDER_ID_TO_ALIAS: Record<string, string> = {
   "deepinfra": "deepinfra",
   "sealion": "sealion",
   "zai": "zai",
-  "doubao": "doubao",
   "volcengine": "volcengine",
   "baichuan": "baichuan",
-  "xiaomi-mimo-token-plan": "mimotp",
   "qwen-cloud-token-plan": "qct",
-  "alibaba": "alibaba",
   "qwen-cloud": "qwc",
   "typhoon": "typhoon",
   "sarvam": "sarvam",
@@ -272,7 +265,6 @@ export const PROVIDER_ID_TO_ALIAS: Record<string, string> = {
   "gitlab-duo": "gitlab",
   "openference": "of",
   "workbuddy": "wb",
-  "amazon-q": "aq",
   "maritalk": "maritalk",
   "aihorde": "horde",
   "arena-ai": "arena",
@@ -370,7 +362,6 @@ export const PROVIDER_ID_TO_ALIAS: Record<string, string> = {
   "trae": "trae",
   "venice": "venice",
   "vercel-ai-gateway": "vercel-ai-gateway",
-  "volcengine-ark": "ark",
   "v1m": "v1m",
   "voyage-ai": "voyage",
   "windsurf": "windsurf",
@@ -1193,8 +1184,44 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
   {
     "id": "kimi-k2.6",
     "name": "Kimi K2.6 (Coding Plan)"
-  }
-],
+  },
+{
+      "id": "Doubao-Seed-2.0-Code",
+      "name": "Doubao-Seed-2.0-Code"
+    },
+{
+      "id": "Doubao-Seed-2.0-pro",
+      "name": "Doubao-Seed-2.0-pro"
+    },
+{
+      "id": "Doubao-Seed-2.0-lite",
+      "name": "Doubao-Seed-2.0-lite"
+    },
+{
+      "id": "Doubao-Seed-Code",
+      "name": "Doubao-Seed-Code"
+    },
+{
+      "id": "DeepSeek-V4-Flash",
+      "name": "DeepSeek-V4-Flash"
+    },
+{
+      "id": "DeepSeek-V4-Pro",
+      "name": "DeepSeek-V4-Pro"
+    },
+{
+      "id": "GLM-5.1",
+      "name": "GLM-5.1"
+    },
+{
+      "id": "MiniMax-M2.7",
+      "name": "MiniMax-M2.7"
+    },
+{
+      "id": "Kimi-K2.6",
+      "name": "Kimi-K2.6"
+    }
+  ],
   "agnes-cn": [
   {
     "id": "agnes-2.0-flash",
@@ -4004,6 +4031,10 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
     {
       "id": "moonshotai/Kimi-K2.5",
       "name": "Kimi K2.5"
+    },
+{
+      "id": "featherless-ai",
+      "name": "Featherless Ai"
     }
   ],
   "fireworks": [
@@ -5358,10 +5389,186 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
       "name": "Llama 3.2 3B"
     }
   ],
-  "amazon-q": [
+  "kiro": [
+    {
+      "id": "claude-opus-5",
+      "name": "claude-opus-5"
+    },
+    {
+      "id": "claude-opus-5-thinking",
+      "name": "claude-opus-5-thinking"
+    },
+    {
+      "id": "claude-opus-5-agentic",
+      "name": "claude-opus-5-agentic"
+    },
+    {
+      "id": "claude-opus-5-thinking-agentic",
+      "name": "claude-opus-5-thinking-agentic"
+    },
+    {
+      "id": "claude-opus-4.8",
+      "name": "claude-opus-4.8"
+    },
+    {
+      "id": "claude-opus-4.8-thinking",
+      "name": "claude-opus-4.8-thinking"
+    },
+    {
+      "id": "claude-opus-4.8-agentic",
+      "name": "claude-opus-4.8-agentic"
+    },
+    {
+      "id": "claude-opus-4.8-thinking-agentic",
+      "name": "claude-opus-4.8-thinking-agentic"
+    },
+    {
+      "id": "claude-opus-4.7",
+      "name": "claude-opus-4.7"
+    },
+    {
+      "id": "claude-opus-4.7-thinking",
+      "name": "claude-opus-4.7-thinking"
+    },
+    {
+      "id": "claude-opus-4.7-agentic",
+      "name": "claude-opus-4.7-agentic"
+    },
+    {
+      "id": "claude-opus-4.7-thinking-agentic",
+      "name": "claude-opus-4.7-thinking-agentic"
+    },
+    {
+      "id": "claude-opus-4.5",
+      "name": "claude-opus-4.5"
+    },
+    {
+      "id": "claude-opus-4.5-thinking",
+      "name": "claude-opus-4.5-thinking"
+    },
+    {
+      "id": "claude-opus-4.5-agentic",
+      "name": "claude-opus-4.5-agentic"
+    },
+    {
+      "id": "claude-opus-4.5-thinking-agentic",
+      "name": "claude-opus-4.5-thinking-agentic"
+    },
+    {
+      "id": "claude-sonnet-5",
+      "name": "claude-sonnet-5"
+    },
+    {
+      "id": "claude-sonnet-4.5",
+      "name": "claude-sonnet-4.5"
+    },
+    {
+      "id": "claude-haiku-4.5",
+      "name": "claude-haiku-4.5"
+    },
+    {
+      "id": "deepseek-3.2",
+      "name": "deepseek-3.2"
+    },
+    {
+      "id": "qwen3-coder-next",
+      "name": "qwen3-coder-next"
+    },
+    {
+      "id": "glm-5",
+      "name": "glm-5"
+    },
+    {
+      "id": "MiniMax-M2.5",
+      "name": "MiniMax-M2.5"
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "name": "gpt-5.6-sol"
+    },
+    {
+      "id": "gpt-5.6-terra",
+      "name": "gpt-5.6-terra"
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "name": "gpt-5.6-luna"
+    },
+    {
+      "id": "claude-sonnet-5-thinking",
+      "name": "claude-sonnet-5-thinking"
+    },
+    {
+      "id": "claude-sonnet-4.5-thinking",
+      "name": "claude-sonnet-4.5-thinking"
+    },
+    {
+      "id": "claude-haiku-4.5-thinking",
+      "name": "claude-haiku-4.5-thinking"
+    },
+    {
+      "id": "gpt-5.6-sol-thinking",
+      "name": "gpt-5.6-sol-thinking"
+    },
+    {
+      "id": "gpt-5.6-terra-thinking",
+      "name": "gpt-5.6-terra-thinking"
+    },
+    {
+      "id": "gpt-5.6-luna-thinking",
+      "name": "gpt-5.6-luna-thinking"
+    },
+    {
+      "id": "claude-sonnet-5-agentic",
+      "name": "claude-sonnet-5-agentic"
+    },
+    {
+      "id": "claude-sonnet-4.5-agentic",
+      "name": "claude-sonnet-4.5-agentic"
+    },
+    {
+      "id": "claude-haiku-4.5-agentic",
+      "name": "claude-haiku-4.5-agentic"
+    },
+    {
+      "id": "gpt-5.6-sol-agentic",
+      "name": "gpt-5.6-sol-agentic"
+    },
+    {
+      "id": "gpt-5.6-terra-agentic",
+      "name": "gpt-5.6-terra-agentic"
+    },
+    {
+      "id": "gpt-5.6-luna-agentic",
+      "name": "gpt-5.6-luna-agentic"
+    },
+    {
+      "id": "claude-sonnet-5-thinking-agentic",
+      "name": "claude-sonnet-5-thinking-agentic"
+    },
+    {
+      "id": "claude-sonnet-4.5-thinking-agentic",
+      "name": "claude-sonnet-4.5-thinking-agentic"
+    },
+    {
+      "id": "claude-haiku-4.5-thinking-agentic",
+      "name": "claude-haiku-4.5-thinking-agentic"
+    },
+    {
+      "id": "gpt-5.6-sol-thinking-agentic",
+      "name": "gpt-5.6-sol-thinking-agentic"
+    },
+    {
+      "id": "gpt-5.6-terra-thinking-agentic",
+      "name": "gpt-5.6-terra-thinking-agentic"
+    },
+    {
+      "id": "gpt-5.6-luna-thinking-agentic",
+      "name": "gpt-5.6-luna-thinking-agentic"
+    },
     {
       "id": "amazon-q",
-      "name": "Amazon Q Developer"
+      "name": "amazon-q"
     }
   ],
   "ai21": [
@@ -5734,64 +5941,38 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
     {
       "id": "kimi-k2.7-code",
       "name": "Kimi k2.7 Code"
-    }
-  ],
-  "alibaba": [
-    {
-      "id": "qwen3.8-max",
-      "name": "qwen3.8 Max"
     },
-    {
+{
       "id": "qwen3.7-max",
       "name": "qwen3.7 Max"
     },
-    {
-      "id": "qwen3.7-plus",
-      "name": "qwen3.7 Plus"
-    },
-    {
-      "id": "qwen3.6-plus",
-      "name": "qwen3.6 Plus"
-    },
-    {
-      "id": "qwen3.6-27b",
-      "name": "qwen3.6 27b"
-    },
-    {
-      "id": "qwen3.6-35b-a3b",
-      "name": "qwen3.6 35b a3b"
-    },
-    {
+{
       "id": "qwen3.5-plus",
       "name": "qwen3.5 Plus"
     },
-    {
-      "id": "qwen3.5-122b-a10b",
-      "name": "qwen3.5 122b a10b"
+{
+      "id": "kimi-k2.5",
+      "name": "Kimi K2.5"
     },
-    {
-      "id": "qwen3.5-397b-a17b",
-      "name": "qwen3.5 397b a17b"
+{
+      "id": "glm-5",
+      "name": "GLM 5"
     },
-    {
-      "id": "glm-5.2",
-      "name": "Glm 5.2"
+{
+      "id": "MiniMax-M2.5",
+      "name": "MiniMax M2.5"
     },
-    {
-      "id": "glm-5.2-fast-preview",
-      "name": "Glm 5.2 Fast Preview"
+{
+      "id": "qwen3-coder-next",
+      "name": "Qwen3 Coder Next"
     },
-    {
-      "id": "deepseek-v4-pro",
-      "name": "Deepseek v4 Pro"
+{
+      "id": "qwen3-coder-plus",
+      "name": "Qwen3 Coder Plus"
     },
-    {
-      "id": "deepseek-v4-flash",
-      "name": "Deepseek v4 Flash"
-    },
-    {
-      "id": "kimi-k2.7-code",
-      "name": "Kimi k2.7 Code"
+{
+      "id": "glm-4.7",
+      "name": "GLM 4.7"
     }
   ],
   "qwen-cloud-token-plan": [
@@ -5822,12 +6003,10 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
     {
       "id": "deepseek-v4-flash-0731",
       "name": "Deepseek v4 Flash 0731"
-    }
-  ],
-  "xiaomi-mimo-token-plan": [
-    {
-      "id": "xiaomi-mimo-token-plan",
-      "name": "Xiaomi Mimo Token Plan"
+    },
+{
+      "id": "qwen3.8-max-preview",
+      "name": "Qwen3.8 Max Preview"
     }
   ],
   "baichuan": [
@@ -5880,42 +6059,32 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
     {
       "id": "DeepSeek-V4-Pro",
       "name": "DeepSeek V4 Pro"
-    }
-  ],
-  "doubao": [
-    {
-      "id": "doubao-seed-2-0-pro-260215",
-      "name": "Doubao Seed 2 0 Pro 260215"
     },
-    {
+{
       "id": "doubao-seed-2-0-lite-260215",
       "name": "Doubao Seed 2 0 Lite 260215"
     },
-    {
+{
       "id": "doubao-seed-2-0-mini-260215",
       "name": "Doubao Seed 2 0 Mini 260215"
     },
-    {
-      "id": "doubao-seed-2-0-code-preview-260215",
-      "name": "Doubao Seed 2 0 Code Preview 260215"
-    },
-    {
+{
       "id": "doubao-seed-1-8-251228",
       "name": "Doubao Seed 1 8 251228"
     },
-    {
+{
       "id": "doubao-seed-1-6-251015",
       "name": "Doubao Seed 1 6 251015"
     },
-    {
+{
       "id": "doubao-seed-1-6-flash-250828",
       "name": "Doubao Seed 1 6 Flash 250828"
     },
-    {
+{
       "id": "doubao-1-5-pro-32k-250115",
       "name": "Doubao 1 5 Pro 32k 250115"
     },
-    {
+{
       "id": "doubao-pro-32k",
       "name": "Doubao Pro 32k"
     }
@@ -6488,12 +6657,6 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
     {
       "id": "grokified",
       "name": "Grokified"
-    }
-  ],
-  "featherless-ai": [
-    {
-      "id": "featherless-ai",
-      "name": "Featherless Ai"
     }
   ],
   "ovhcloud": [
@@ -7226,7 +7389,7 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
       "name": "Gpt 4o Mini"
     }
   ],
-  "nara": [
+  "nararoute": [
     {
       "id": "agnes-2.0-flash",
       "name": "Agnes 2.0 Flash"
@@ -12899,44 +13062,6 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
       "kind": "image"
     }
   ],
-  "volcengine-ark": [
-    {
-      "id": "Doubao-Seed-2.0-Code",
-      "name": "Doubao-Seed-2.0-Code"
-    },
-    {
-      "id": "Doubao-Seed-2.0-pro",
-      "name": "Doubao-Seed-2.0-pro"
-    },
-    {
-      "id": "Doubao-Seed-2.0-lite",
-      "name": "Doubao-Seed-2.0-lite"
-    },
-    {
-      "id": "Doubao-Seed-Code",
-      "name": "Doubao-Seed-Code"
-    },
-    {
-      "id": "DeepSeek-V4-Flash",
-      "name": "DeepSeek-V4-Flash"
-    },
-    {
-      "id": "DeepSeek-V4-Pro",
-      "name": "DeepSeek-V4-Pro"
-    },
-    {
-      "id": "GLM-5.1",
-      "name": "GLM-5.1"
-    },
-    {
-      "id": "MiniMax-M2.7",
-      "name": "MiniMax-M2.7"
-    },
-    {
-      "id": "Kimi-K2.6",
-      "name": "Kimi-K2.6"
-    }
-  ],
   "v1m": [
     {
       "id": "rev-latest",
@@ -13414,36 +13539,10 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
     {
       "id": "mimo-v2.5-tts-voicedesign",
       "name": "MiMo V2.5 TTS Voice Design"
-    }
-  ],
-  "alims-intl": [
-    {
-      "id": "qwen3.5-plus",
-      "name": "Qwen3.5 Plus"
     },
-    {
-      "id": "kimi-k2.5",
-      "name": "Kimi K2.5"
-    },
-    {
-      "id": "glm-5",
-      "name": "GLM 5"
-    },
-    {
-      "id": "MiniMax-M2.5",
-      "name": "MiniMax M2.5"
-    },
-    {
-      "id": "qwen3-coder-next",
-      "name": "Qwen3 Coder Next"
-    },
-    {
-      "id": "qwen3-coder-plus",
-      "name": "Qwen3 Coder Plus"
-    },
-    {
-      "id": "glm-4.7",
-      "name": "GLM 4.7"
+{
+      "id": "xiaomi-mimo-token-plan",
+      "name": "Xiaomi Mimo Token Plan"
     }
   ],
   "cbai": [
@@ -14050,32 +14149,6 @@ export const BUILTIN_MODELS_BY_PROVIDER: Record<string, ProviderModel[]> = {
       "id": "embedding",
       "name": "Self-hosted embedding model",
       "kind": "embedding"
-    }
-  ],
-  "alitp-intl": [
-    {
-      "id": "qwen3.8-max-preview",
-      "name": "Qwen3.8 Max Preview"
-    },
-    {
-      "id": "qwen3.7-max",
-      "name": "Qwen3.7 Max"
-    },
-    {
-      "id": "qwen3.7-plus",
-      "name": "Qwen3.7 Plus"
-    },
-    {
-      "id": "qwen3.6-flash",
-      "name": "Qwen3.6 Flash"
-    },
-    {
-      "id": "glm-5.2",
-      "name": "GLM 5.2"
-    },
-    {
-      "id": "deepseek-v4-pro",
-      "name": "DeepSeek V4 Pro"
     }
   ],
   "openai-tts-models": [

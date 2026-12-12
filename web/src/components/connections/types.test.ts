@@ -1,7 +1,7 @@
 // 9RouterX — source port and modifications by https://github.com/yanstd888/ — https://t.me/aiclub_id
 // ZRouterX — fork of 9RouterX by yanstd888 (https://github.com/yanstd888/9routerx), maintained by zaiyin (https://github.com/zaiyin/zrouterx)
 import { describe, expect, test } from 'bun:test'
-import { getIconPath, getProviderStats, matchesFilter, providerAuthTypes } from './types'
+import { getIconPath, getProviderStats, isShadowedByCustomNode, matchesFilter, providerAuthTypes } from './types'
 import type { ProviderConnection } from '../../api/client'
 
 function conn(overrides: Partial<ProviderConnection> = {}): ProviderConnection {
@@ -132,5 +132,24 @@ describe('getIconPath', () => {
     expect(getIconPath('anthropic-compatible-x')).toBe('/providers/anthropic-m.png')
     expect(getIconPath('my-reverse-proxy')).toBe('/providers/oai-cc.png')
     expect(getIconPath(undefined)).toBe('/providers/oai-cc.png')
+  })
+})
+
+describe('isShadowedByCustomNode', () => {
+  const naraNode = [{ prefix: 'nara' }]
+
+  test('hides the empty registry twin of a custom node (nara case)', () => {
+    expect(isShadowedByCustomNode({ id: 'nara', alias: 'nara' }, naraNode, 0)).toBe(true)
+    expect(isShadowedByCustomNode({ id: 'nararoute', alias: 'nara' }, naraNode, 0)).toBe(true)
+  })
+
+  test('never hides a registry provider holding its own connections', () => {
+    expect(isShadowedByCustomNode({ id: 'nara', alias: 'nara' }, naraNode, 1)).toBe(false)
+  })
+
+  test('matches case-insensitively and ignores unrelated prefixes', () => {
+    expect(isShadowedByCustomNode({ id: 'nara', alias: 'nara' }, [{ prefix: 'Nara' }], 0)).toBe(true)
+    expect(isShadowedByCustomNode({ id: 'navy', alias: 'navy' }, naraNode, 0)).toBe(false)
+    expect(isShadowedByCustomNode({ id: 'nara', alias: 'nara' }, [{}], 0)).toBe(false)
   })
 })

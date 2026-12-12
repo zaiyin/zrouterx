@@ -17,7 +17,7 @@ import (
 // in step with writeConnectionModels: a provider it calls listable must not
 // answer 400 there, and one it calls unlistable must not have a catalogue.
 func canListConnectionModels(provider string) bool {
-	if providers.ModelsListURL(provider) != "" {
+	if providers.ModelsListURL(provider) != "" || providers.DerivedModelsListURL(provider) != "" {
 		return true
 	}
 	switch provider {

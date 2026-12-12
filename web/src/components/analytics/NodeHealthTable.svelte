@@ -7,13 +7,23 @@
   // techysy/10router's ScoreTable in UsageDashboard.
   import Badge from '../../lib/ui/Badge.svelte'
   import type { UsageNodeHealth } from '../../api/client'
+  import { isCustomNodeId, providerDisplayName, type ProviderNodeLike } from '../../lib/providerDisplay'
 
   interface Props {
     nodes: UsageNodeHealth[]
     models: UsageNodeHealth[]
+    providerNodes?: ProviderNodeLike[]
   }
 
-  let { nodes = [], models = [] }: Props = $props()
+  let { nodes = [], models = [], providerNodes = [] }: Props = $props()
+
+  // The backend name for a custom node can be its synthetic id; never show
+  // that as the label when the configured name is known.
+  function nodeLabel(node: UsageNodeHealth): string {
+    const name = cleanName(node.name)
+    if (name && !isCustomNodeId(name)) return name
+    return providerDisplayName(node.provider, providerNodes)
+  }
 
   let expanded = $state<Set<string>>(new Set())
 
@@ -103,7 +113,7 @@
                 <span class="material-symbols-outlined shrink-0 text-[16px] leading-none text-text-muted" aria-hidden="true">
                   {open ? 'expand_more' : 'chevron_right'}
                 </span>
-                <span class="truncate font-medium text-text-main" title={cleanName(node.name)}>{cleanName(node.name)}</span>
+                <span class="truncate font-medium text-text-main" title={node.provider}>{nodeLabel(node)}</span>
               </div>
             </td>
             <td data-label={t('Health')} class="py-2.5 px-3 text-center">
@@ -126,7 +136,7 @@
                 <tr class="bg-bg/40">
                   <td class="py-2 pl-10 pr-3 min-w-0">
                     <div class="truncate font-medium text-text-main" title={cleanName(m.model)}>{cleanName(m.model)}</div>
-                    <div class="truncate text-[10px] text-text-muted">{cleanName(m.provider)}</div>
+                    <div class="truncate text-[10px] text-text-muted" title={m.provider}>{providerDisplayName(m.provider, providerNodes)}</div>
                   </td>
                   <td data-label={t('Health')} class="py-2 px-3 text-center">
                     {#if m.score != null}

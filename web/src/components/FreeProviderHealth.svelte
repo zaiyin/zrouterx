@@ -12,6 +12,7 @@
   import Button from '../lib/ui/Button.svelte'
   import Card from '../lib/ui/Card.svelte'
   import { notifications } from '../lib/notifications'
+  import { providerDisplayName } from '../lib/providerDisplay'
   import { RotateCcw, ShieldCheck } from 'lucide-svelte'
 
   const POLL_MS = 30_000
@@ -146,7 +147,7 @@
               <td class="py-2 pr-3">
                 <span class="inline-flex items-center gap-2">
                   <span class={`inline-block w-2 h-2 rounded-full ${dotClass(row.status)}`} aria-hidden="true"></span>
-                  <span class="font-medium text-text-main">{row.provider}</span>
+                  <span class="font-medium text-text-main" title={row.provider}>{providerDisplayName(row.provider)}</span>
                   {#if row.freeModels > 0}
                     <span class="text-text-muted">({row.freeModels} free)</span>
                   {/if}

@@ -27,6 +27,30 @@ export function isChatModel(m: unknown): boolean {
   return false
 }
 
+/**
+ * True when a registry provider card would duplicate a custom node: the
+ * node's model-id prefix collides with the registry id/alias (the operator
+ * registered the same service as a custom endpoint, e.g. prefix "nara"
+ * beside the registry's NaraRouter) and the registry entry itself holds no
+ * connection. The custom node is the operational entity — its prefix wins
+ * routing — so the empty registry card only reads as a second copy. A
+ * registry provider with its own connections is never shadowed.
+ */
+export function isShadowedByCustomNode(
+  provider: { id: string; alias?: string },
+  providerNodes: { prefix?: string }[],
+  registryConnectionTotal: number
+): boolean {
+  if (registryConnectionTotal > 0) return false
+  const keys = [provider.id, provider.alias]
+    .filter(Boolean)
+    .map((k) => (k as string).trim().toLowerCase())
+  return providerNodes.some((n) => {
+    const prefix = n.prefix?.trim().toLowerCase()
+    return !!prefix && keys.includes(prefix)
+  })
+}
+
 export interface ProviderStats {
   total: number
   connected: number

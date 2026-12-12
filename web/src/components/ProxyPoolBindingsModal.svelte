@@ -2,7 +2,8 @@
 <!-- ZRouterX — fork of 9RouterX by yanstd888 (https://github.com/yanstd888/9routerx), maintained by zaiyin (https://github.com/zaiyin/zrouterx) -->
 <script lang="ts">
   import { t } from '../lib/i18n.svelte'
-  import { api, type ProxyPool, type ProxyPoolBindings } from '../api/client'
+  import { api, type ProxyPool, type ProxyPoolBindings, type ProviderNode } from '../api/client'
+  import { providerDisplayName } from '../lib/providerDisplay'
   import { notifications } from '../lib/notifications'
   import Badge from '../lib/ui/Badge.svelte'
   import Button from '../lib/ui/Button.svelte'
@@ -19,6 +20,7 @@
   let { pool, onClose, onUnbound }: Props = $props()
 
   let bindings = $state<ProxyPoolBindings | null>(null)
+  let providerNodes = $state<ProviderNode[]>([])
   let loading = $state(false)
   let loadError = $state('')
   let unbindingId = $state<string | null>(null)
@@ -39,7 +41,12 @@
     loading = true
     loadError = ''
     try {
-      bindings = await api.getProxyPoolBindings(pool.id)
+      const [loaded, nodes] = await Promise.all([
+        api.getProxyPoolBindings(pool.id),
+        api.getProviderNodes().catch(() => [] as ProviderNode[]),
+      ])
+      bindings = loaded
+      providerNodes = nodes
     } catch (err) {
       loadError = err instanceof Error ? err.message : String(err)
     } finally {
@@ -110,7 +117,7 @@
               <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-medium text-text-main">{conn.name || conn.id}</p>
                 <p class="truncate text-xs text-text-muted">
-                  {conn.provider} · {sourceLabel(conn.source)}
+                  {providerDisplayName(conn.provider, providerNodes)} · {sourceLabel(conn.source)}
                 </p>
               </div>
               <Badge variant={conn.isActive ? 'success' : 'default'} size="sm">
@@ -138,7 +145,7 @@
           </p>
           <div class="mt-2 flex flex-wrap gap-1.5">
             {#each bindings.strategies as provider (provider)}
-              <Badge size="sm">{provider}</Badge>
+              <Badge size="sm">{providerDisplayName(provider, providerNodes)}</Badge>
             {/each}
           </div>
         </div>
@@ -152,7 +159,7 @@
           </p>
           <div class="mt-2 flex flex-wrap gap-1.5">
             {#each bindings.rotatingProviders as rp (rp.provider)}
-              <Badge size="sm">{rp.provider} ({rp.strategy})</Badge>
+              <Badge size="sm">{providerDisplayName(rp.provider, providerNodes)} ({rp.strategy})</Badge>
             {/each}
           </div>
         </div>

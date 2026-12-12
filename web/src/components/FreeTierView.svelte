@@ -7,6 +7,7 @@
   import FreeProviderHealth from './FreeProviderHealth.svelte'
   import SavingsLedgerPanel from './connections/SavingsLedgerPanel.svelte'
   import { api, type FreeTierLiveRow } from '../api/client'
+  import { providerDisplayName } from '../lib/providerDisplay'
   import {
     CATALOG_CURATED_AT,
     FREE_TIER_CATALOG,
@@ -138,7 +139,7 @@
               <td class="free-provider-cell py-3 pr-3">
                 <span class="inline-flex items-center gap-2">
                   <span class="inline-block size-2 shrink-0 rounded-full {tone === 'danger' ? 'bg-danger' : tone === 'warning' ? 'bg-warning' : tone === 'success' ? 'bg-success' : 'bg-text-subtle'}" aria-hidden="true"></span>
-                  <span class="font-semibold text-text-main text-[13px]">{row.provider}</span>
+                  <span class="font-semibold text-text-main text-[13px]" title={row.provider}>{providerDisplayName(row.provider)}</span>
                 </span>
                 <p class="text-text-muted mt-1 leading-relaxed max-w-[240px] line-clamp-2" title={row.notes}>{row.notes}</p>
               </td>

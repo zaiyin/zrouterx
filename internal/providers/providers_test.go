@@ -165,17 +165,17 @@ func TestRetryableStatusCodes(t *testing.T) {
 }
 
 func TestNewProvidersRegistry_v055(t *testing.T) {
-	if _, ok := KnownProviders["alitp-intl"]; !ok {
-		t.Error("expected alitp-intl provider registered")
+	if _, ok := KnownProviders["qwen-cloud-token-plan"]; !ok {
+		t.Error("expected qwen-cloud-token-plan provider registered")
 	}
 	if _, ok := KnownProviders["fish-audio"]; !ok {
 		t.Error("expected fish-audio provider registered")
 	}
-	if a := ResolveAlias("ali-tp"); a != "alitp-intl" {
-		t.Errorf("expected ali-tp alias to resolve to alitp-intl, got %s", a)
+	if a := ResolveAlias("ali-tp"); a != "qwen-cloud-token-plan" {
+		t.Errorf("expected ali-tp alias to resolve to qwen-cloud-token-plan, got %s", a)
 	}
-	if a := ResolveAlias("alitp"); a != "alitp-intl" {
-		t.Errorf("expected alitp alias to resolve to alitp-intl, got %s", a)
+	if a := ResolveAlias("alitp"); a != "qwen-cloud-token-plan" {
+		t.Errorf("expected alitp alias to resolve to qwen-cloud-token-plan, got %s", a)
 	}
 	if a := ResolveAlias("fish"); a != "fish-audio" {
 		t.Errorf("expected fish alias to resolve to fish-audio, got %s", a)
@@ -540,8 +540,13 @@ func TestSerenhopeBatchRegistration(t *testing.T) {
 			if meta.Notice == nil || meta.Notice.APIKeyURL != tc.keyURL {
 				t.Errorf("%s key URL = %+v, want %q", tc.id, meta.Notice, tc.keyURL)
 			}
-			if _, ok := ProviderModels[tc.id]; ok {
-				t.Errorf("%s must not pin a static catalog — passthroughModels reads the live list", tc.id)
+			// nararoute carries the static seed inherited from the removed
+			// "nara" duplicate so Available Models is not empty before a
+			// live import; the other passthrough entries pin nothing.
+			if tc.id != "nararoute" {
+				if _, ok := ProviderModels[tc.id]; ok {
+					t.Errorf("%s must not pin a static catalog — passthroughModels reads the live list", tc.id)
+				}
 			}
 		})
 	}

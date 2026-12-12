@@ -5,6 +5,7 @@
   import { t } from '../lib/i18n.svelte'
   import { onMount } from 'svelte'
   import { sanitizeHtml } from '../lib/sanitizeHtml'
+  import { modelRefDisplayName, providerDisplayName } from '../lib/providerDisplay'
   import { api, type JailbreakDoc, type JailbreakImportEntry, type JailbreakImportResult, type JailbreakMatch, type JailbreakKeyword, type JailbreakModelConfig } from '../api/client'
   import { matchesAnyJailbreakKeyword } from '../lib/jailbreakKeywords'
   import { marked } from 'marked'
@@ -1317,10 +1318,10 @@
                 {#if provider}
                   <span
                     class="shrink-0 rounded-[6px] border border-border-subtle bg-surface-3 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-text-muted"
-                    title={`Provider prefix: ${provider}`}>{provider}</span
+                    title={`Provider prefix: ${provider}`}>{providerDisplayName(provider)}</span
                   >
                 {/if}
-                <span class="text-sm text-text-main font-code truncate">{model}</span>
+                <span class="text-sm text-text-main font-code truncate" title={model}>{modelRefDisplayName(model)}</span>
               </div>
               <div class="text-[11px] text-text-subtle truncate">
                 {presetLabel(cfg.presetId)}{cfg.enabled ? '' : ' · injection off'}

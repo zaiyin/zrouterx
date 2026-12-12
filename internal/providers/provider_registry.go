@@ -948,21 +948,6 @@ var ProviderRegistry = map[string]ProviderMeta{
 		AuthHint:     "Drex decision models on the System One protocol (noul / choice / score questions, calibrated probabilities). drex-max also accepts a top-level images array; drex-v2.0 is text-only. Paste a console.nace.ai API key (sent as a Bearer token).",
 		Notice:       &Notice{Text: "Drex decision models on the System One protocol (noul / choice / score questions, calibrated probabilities). drex-max also accepts a top-level images array; drex-v2.0 is text-only.", APIKeyURL: "https://console.nace.ai/dashboard/api-keys"},
 	},
-	"amazon-q": {
-		// Amazon Q Developer shares the Kiro executor and its AWS Builder ID /
-		// IDC device flow (OmniRoute providers/index.ts + oauth.ts, pinned
-		// 632d84f5); connections stay separate from Kiro's.
-		ID:           "amazon-q",
-		Name:         "Amazon Q",
-		Alias:        "aq",
-		Category:     CategoryOAuth,
-		Color:        "#FF9900",
-		Icon:         "cloud",
-		ServiceKinds: []string{"llm"},
-		Website:      "https://aws.amazon.com/q/developer/",
-		AuthHint:     "Uses the same AWS Builder ID or imported refresh-token flow as Kiro, but keeps Amazon Q connections separate. Choose the AWS region and sign in with Builder ID (or an IAM Identity Center start URL).",
-		Notice:       &Notice{SignupURL: "https://aws.amazon.com/q/developer/"},
-	},
 	// ZCode (zcode.z.ai) rides the same Z.ai account as glm-coding but is its
 	// own gateway: it serves the Start Plan / Weekend Build quota, which the
 	// coding-plan lane does not. Registered here because the catalog the
@@ -1256,19 +1241,6 @@ var ProviderRegistry = map[string]ProviderMeta{
 		PassthroughModels: true,
 		ModelsFetcher:     &Fetcher{URL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/models", Type: "openai"},
 	},
-	"alibaba": {
-		ID:                "alibaba",
-		Name:              "Alibaba Cloud Model Studio",
-		Alias:             "alibaba",
-		Category:          CategoryAPIKey,
-		AuthType:          "apikey",
-		Color:             "#FF6600",
-		Icon:              "cloud_queue",
-		ServiceKinds:      []string{"llm"},
-		Website:           "https://bailian.console.alibabacloud.com/",
-		PassthroughModels: true,
-		ModelsFetcher:     &Fetcher{URL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/models", Type: "openai"},
-	},
 	"qwen-cloud-token-plan": {
 		ID:            "qwen-cloud-token-plan",
 		Name:          "Qwen Cloud Token Plan",
@@ -1280,18 +1252,6 @@ var ProviderRegistry = map[string]ProviderMeta{
 		ServiceKinds:  []string{"llm"},
 		Website:       "https://www.qwencloud.com/pricing/token-plan",
 		ModelsFetcher: &Fetcher{URL: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/models", Type: "openai"},
-	},
-	"xiaomi-mimo-token-plan": {
-		ID:            "xiaomi-mimo-token-plan",
-		Name:          "Xiaomi MiMo Token Plan",
-		Alias:         "mimotp",
-		Category:      CategoryAPIKey,
-		AuthType:      "apikey",
-		Color:         "#EA580C",
-		Icon:          "devices",
-		ServiceKinds:  []string{"llm"},
-		Website:       "https://mimo.mi.com",
-		ModelsFetcher: &Fetcher{URL: "https://token-plan-sgp.xiaomimimo.com/v1/models", Type: "openai"},
 	},
 	"baichuan": {
 		ID:           "baichuan",
@@ -1314,17 +1274,6 @@ var ProviderRegistry = map[string]ProviderMeta{
 		Icon:         "local_fire_department",
 		ServiceKinds: []string{"llm"},
 		Website:      "https://www.volcengine.com",
-	},
-	"doubao": {
-		ID:           "doubao",
-		Name:         "Doubao",
-		Alias:        "doubao",
-		Category:     CategoryAPIKey,
-		AuthType:     "apikey",
-		Color:        "#FE2C55",
-		Icon:         "auto_awesome",
-		ServiceKinds: []string{"llm"},
-		Website:      "https://doubao.com",
 	},
 	"zai": {
 		ID:           "zai",
@@ -1590,17 +1539,6 @@ var ProviderRegistry = map[string]ProviderMeta{
 		Icon:         "bolt",
 		ServiceKinds: []string{"llm"},
 		Website:      "https://grokified.com",
-	},
-	"featherless-ai": {
-		ID:           "featherless-ai",
-		Name:         "Featherless AI",
-		Alias:        "featherless-ai",
-		Category:     CategoryAPIKey,
-		AuthType:     "apikey",
-		Color:        "#EA580C",
-		Icon:         "flutter_dash",
-		ServiceKinds: []string{"llm"},
-		Website:      "https://featherless.ai",
 	},
 	"ovhcloud": {
 		ID:            "ovhcloud",
@@ -2277,17 +2215,6 @@ var ProviderRegistry = map[string]ProviderMeta{
 		Website:       "https://nano-gpt.com",
 		ModelsFetcher: &Fetcher{URL: "https://nano-gpt.com/api/v1/models", Type: "openai"},
 	},
-	"nara": {
-		ID:           "nara",
-		Name:         "NaraRouter",
-		Alias:        "nara",
-		Category:     CategoryAPIKey,
-		AuthType:     "apikey",
-		Color:        "#EC4899",
-		Icon:         "hub",
-		ServiceKinds: []string{"llm"},
-		Website:      "https://bynara.id",
-	},
 	"navy": {
 		ID:                "navy",
 		Name:              "NavyAI",
@@ -2750,11 +2677,11 @@ var ProviderRegistry = map[string]ProviderMeta{
 		// "none": no user key. The endpoint answers anonymously; the roster
 		// rotates, so the pinned ids are a snapshot and a 404 means refresh from
 		// the live catalog. gpt-6-sol is subscription-locked upstream.
-		ID:           "gptme",
-		Name:         "GPT.me (Luna / Terra, keyless)",
-		Alias:        "gptme",
-		Category:     CategoryFree,
-		AuthType:     "none",
+		ID:       "gptme",
+		Name:     "GPT.me (Luna / Terra, keyless)",
+		Alias:    "gptme",
+		Category: CategoryFree,
+		AuthType: "none",
 		// NoAuth is the flag every auth gate actually reads (catalog, validate
 		// endpoint, connection selection); AuthType alone is display text.
 		NoAuth:       true,
@@ -3698,28 +3625,6 @@ var ProviderRegistry = map[string]ProviderMeta{
 		Website:      "https://www.alibabacloud.com/product/coding",
 		Notice:       &Notice{APIKeyURL: "https://www.alibabacloud.com/product/coding"},
 	},
-	"alims-intl": {
-		ID:           "alims-intl",
-		Name:         "Alibaba Studio",
-		Alias:        "alims-intl",
-		Category:     CategoryAPIKey,
-		Color:        "#FF6A00",
-		Icon:         "cloud",
-		ServiceKinds: []string{"llm"},
-		Website:      "https://modelstudio.console.alibabacloud.com",
-		Notice:       &Notice{APIKeyURL: "https://modelstudio.console.alibabacloud.com/?apiKey=1"},
-	},
-	"alitp-intl": {
-		ID:           "alitp-intl",
-		Name:         "Alibaba Token Plan",
-		Alias:        "alitp-intl",
-		Category:     CategoryAPIKey,
-		Color:        "#FF6A00",
-		Icon:         "cloud",
-		ServiceKinds: []string{"llm"},
-		Website:      "https://www.alibabacloud.com/campaign/ai-landing-page-token",
-		Notice:       &Notice{APIKeyURL: "https://modelstudio.console.alibabacloud.com/?apiKey=1"},
-	},
 	"anthropic": {
 		ID:           "anthropic",
 		Name:         "Anthropic",
@@ -4186,19 +4091,6 @@ var ProviderRegistry = map[string]ProviderMeta{
 		Website:      "https://keenable.ai",
 		AuthHint:     "Optional API key lifts Keenable public rate limits; the title header is always sent.",
 		Notice:       &Notice{Text: "Works without an API key on the public endpoint (1,000 requests per hour per IP). Add a key only for higher limits.", APIKeyURL: "https://keenable.ai/console"},
-	},
-	"kimi-coding": {
-		ID:       "kimi-coding",
-		Name:     "kimi-coding",
-		Alias:    "kimi-coding",
-		Category: CategoryOAuth,
-		Color:    "#888888",
-		Icon:     "dns",
-		// The apikey lane (kimi-coding-apikey in upstream catalogs) is the same
-		// product behind a console key; the mode rides on this entry rather
-		// than a separate provider (dedup pre-check, TASK-9RX-PROVIDERS).
-		AuthModes:    []string{"oauth", "apikey"},
-		ServiceKinds: []string{"llm"},
 	},
 	"linkup": {
 		ID:           "linkup",
@@ -4702,17 +4594,6 @@ var ProviderRegistry = map[string]ProviderMeta{
 		Website:       "https://vercel.com/ai-gateway",
 		Notice:        &Notice{Text: "Unified OpenAI-compatible endpoint from Vercel. Use your AI Gateway API key, then pick models with provider/model IDs like anthropic/claude-sonnet-4.6 or openai/gpt-5.4.", APIKeyURL: "https://vercel.com/dashboard/~/ai-gateway"},
 		ModelsFetcher: &Fetcher{URL: "https://ai-gateway.vercel.sh/v1/models", Type: "vercel-free"},
-	},
-	"volcengine-ark": {
-		ID:           "volcengine-ark",
-		Name:         "Volcengine Ark",
-		Alias:        "ark",
-		Category:     CategoryAPIKey,
-		Color:        "#1677FF",
-		Icon:         "cloud",
-		ServiceKinds: []string{"llm"},
-		Website:      "https://ark.cn-beijing.volces.com",
-		Notice:       &Notice{APIKeyURL: "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey"},
 	},
 	"voyage-ai": {
 		ID:           "voyage-ai",

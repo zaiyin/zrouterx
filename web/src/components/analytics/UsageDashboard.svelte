@@ -4,7 +4,8 @@
   import { t } from '../../lib/i18n.svelte'
   // Details-section dashboard (issue #280): activity heatmap and node health
   // above the request-details table.
-  import { api, type UsageDashboardResponse, type UsageLifetime } from '../../api/client'
+  import { api, type ProviderNode, type UsageDashboardResponse, type UsageLifetime } from '../../api/client'
+  import { providerDisplayName } from '../../lib/providerDisplay'
   import { cachedUsageDashboard, rememberUsageDashboard } from '../../lib/usageDashboardCache'
   import { fmtTokens } from '../../lib/compactNumber'
   import Card from '../../lib/ui/Card.svelte'
@@ -15,6 +16,10 @@
   import { USAGE_PANEL_FIXED_POSITION } from '../../lib/usagePanel'
 
   let data = $state<UsageDashboardResponse | null>(null)
+  let providerNodes = $state<ProviderNode[]>([])
+  $effect(() => {
+    void api.getProviderNodes().then((nodes) => { providerNodes = nodes }).catch(() => {})
+  })
   let loading = $state(true)
   let failed = $state(false)
 
@@ -72,7 +77,7 @@
         label: 'Most Used Model',
         value: l.topModel?.model || '—',
         sub: l.topModel
-          ? `Last 7 days ${fmtTokens(l.topModel.tokens, 'en', true)}${l.topModel.provider ? ` · ${l.topModel.provider}` : ''}`
+          ? `Last 7 days ${fmtTokens(l.topModel.tokens, 'en', true)}${l.topModel.provider ? ` · ${providerDisplayName(l.topModel.provider, providerNodes)}` : ''}`
           : undefined,
         valueClass: 'text-warning',
         shrink: true,
@@ -218,7 +223,7 @@
       </div>
       {#if healthOpen}
         <div class="p-5">
-          <NodeHealthTable nodes={data.nodes || []} models={data.models || []} />
+          <NodeHealthTable nodes={data.nodes || []} models={data.models || []} {providerNodes} />
         </div>
       {/if}
     </Card>

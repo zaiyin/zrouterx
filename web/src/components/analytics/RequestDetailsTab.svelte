@@ -2,6 +2,7 @@
 <!-- ZRouterX — fork of 9RouterX by yanstd888 (https://github.com/yanstd888/9routerx), maintained by zaiyin (https://github.com/zaiyin/zrouterx) -->
 <script lang="ts">
   import { t } from '../../lib/i18n.svelte'
+  import { modelRefDisplayName } from '../../lib/providerDisplay'
   import { RefreshCw, X } from 'lucide-svelte'
   import Badge from '../../lib/ui/Badge.svelte'
   import Button from '../../lib/ui/Button.svelte'
@@ -253,7 +254,7 @@
                   {#if item.loopWarning || (item.anomalies && item.anomalies.length > 0)}
                     <span class="material-symbols-outlined text-[12px] text-amber-500 shrink-0" title={item.loopWarning || 'Possible loop detected'}>warning</span>
                   {/if}
-                  <span class="truncate block">{item.model}</span>
+                  <span class="truncate block">{modelRefDisplayName(item.model, providerNodes)}</span>
                 </div>
               </td>
               <td data-label={t('TTFT')} class="py-3 px-4 text-right hidden md:table-cell">
@@ -340,7 +341,7 @@
               ? 'bg-success'
               : 'bg-danger'}"
           ></span>
-          <h3 class="font-headline text-base font-bold text-text-main">{selectedDetail.model}</h3>
+          <h3 class="font-headline text-base font-bold text-text-main" title={selectedDetail.model}>{modelRefDisplayName(selectedDetail.model, providerNodes)}</h3>
           <span title={selectedDetail.provider || undefined}>
             <Badge variant="neutral" size="sm">{providerDisplayName(selectedDetail.provider, providerNodes)}</Badge>
           </span>

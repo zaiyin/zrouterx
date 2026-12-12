@@ -306,7 +306,7 @@
                           class="w-3.5 h-3.5 object-contain rounded shrink-0 text-[9px] leading-none font-semibold"
                         />
                       {/if}
-                      <Badge variant="neutral" size="sm">{row.provider || 'unknown'}</Badge>
+                      <Badge variant="neutral" size="sm">{providerDisplayName(row.provider, providerNodes)}</Badge>
                     </div>
                   </td>
                 {/if}

@@ -224,16 +224,56 @@ func TestHandleGetConnectionModels_NonCompatibleRejected(t *testing.T) {
 	defer cleanup()
 	router := setupTestRouter(repo)
 
+	// Anthropic's BaseURL is /v1/messages, not an OpenAI chat-completions
+	// endpoint, so no /models sibling can be derived and listing is refused.
 	if _, err := repo.RawDB().Exec(`INSERT INTO providerConnections (id, provider, authType, name, priority, isActive, data, createdAt, updatedAt) VALUES
-		('conn-oa', 'openai', 'apikey', 'K', 1, 1, '{"apiKey":"sk-x"}', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`); err != nil {
+		('conn-an', 'anthropic', 'apikey', 'K', 1, 1, '{"apiKey":"sk-x"}', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`); err != nil {
 		t.Fatalf("seed connection: %v", err)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/providers/conn-oa/models", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/providers/conn-an/models", nil)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+// TestHandleGetConnectionModels_DerivedImport pins the generic import path:
+// an API-key provider with no hand-registered catalogue URL (nararoute)
+// lists models from the /models sibling of its chat-completions BaseURL,
+// authenticated with the connection's own key. Before this, its provider
+// page showed Available Models (0) with no Import button.
+func TestHandleGetConnectionModels_DerivedImport(t *testing.T) {
+	repo, cleanup := setupNodeTestDB(t)
+	defer cleanup()
+	router := setupTestRouter(repo)
+
+	if _, err := repo.RawDB().Exec(`INSERT INTO providerConnections (id, provider, authType, name, priority, isActive, data, createdAt, updatedAt) VALUES
+		('conn-nara', 'nararoute', 'apikey', 'Nara', 1, 1, '{"apiKey":"sk-nara"}', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`); err != nil {
+		t.Fatalf("seed connection: %v", err)
+	}
+	calls := withProbeStub(t, func(_ int, p capturedProbe) (int, []byte, error) {
+		if p.url != "https://router.bynara.id/v1/models" {
+			t.Errorf("probe url = %q, want derived /v1/models", p.url)
+		}
+		if got := p.headers.Get("Authorization"); got != "Bearer sk-nara" {
+			t.Errorf("Authorization = %q, want connection key", got)
+		}
+		return http.StatusOK, []byte(`{"data":[{"id":"agnes-2.0-flash"}]}`), nil
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/api/providers/conn-nara/models", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if len(*calls) != 1 {
+		t.Fatalf("probe calls = %d, want 1", len(*calls))
+	}
+	if !strings.Contains(rec.Body.String(), "agnes-2.0-flash") {
+		t.Errorf("response missing imported model: %s", rec.Body.String())
 	}
 }
 

@@ -43,8 +43,8 @@
     }
   })
 
-  async function copy(item: { id: string; key: string }) {
-    await copyToClipboard(item.key)
+  async function copy(item: { id: string; name: string; key: string }) {
+    await copyToClipboard(`${item.name}|${item.key}`)
     copiedId = item.id
     setTimeout(() => {
       if (copiedId === item.id) copiedId = null
@@ -52,7 +52,7 @@
   }
 
   async function copyAll() {
-    const text = keys.filter((k) => k.key).map((k) => `${k.name}: ${k.key}`).join('\n')
+    const text = keys.filter((k) => k.key).map((k) => `${k.name}|${k.key}`).join('\n')
     await copyToClipboard(text)
     copiedId = '__all__'
     setTimeout(() => {

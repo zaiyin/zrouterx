@@ -10,6 +10,7 @@
   } from '../api/client'
   import { notifications } from '../lib/notifications'
   import { copyToClipboard } from '../lib/clipboard'
+  import { modelRefDisplayName } from '../lib/providerDisplay'
   import Menu from '../lib/ui/Menu.svelte'
   import MenuItem from '../lib/ui/MenuItem.svelte'
   import ViewSelect from './analytics/ViewSelect.svelte'
@@ -741,7 +742,7 @@
                   </td>
                   <td class="py-2.5 px-3 font-medium text-text-muted">
                     <span class="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-text-main font-mono">
-                      {entry.model}
+                      {modelRefDisplayName(entry.model)}
                     </span>
                   </td>
                   <td class="py-2.5 px-3 text-right font-medium text-emerald-500">

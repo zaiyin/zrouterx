@@ -6,7 +6,9 @@
   import {
     api,
     type CompressionAnalyticsSummary,
+    type ProviderNode,
   } from '../api/client'
+  import { modelRefDisplayName, providerDisplayName } from '../lib/providerDisplay'
   import { notifications } from '../lib/notifications'
   import { copyToClipboard } from '../lib/clipboard'
   import PeriodSelect from './analytics/PeriodSelect.svelte'
@@ -36,6 +38,7 @@
   $effect(() => rememberPeriod('compression', since))
   let loading = $state(true)
   let stats = $state<CompressionAnalyticsSummary | null>(null)
+  let providerNodes = $state<ProviderNode[]>([])
   let autoRefresh = $state(false)
   let refreshTimer: ReturnType<typeof setInterval> | null = null
   let hoveredTrendHour = $state<{ hour: string; count: number; tokensSaved: number } | null>(null)
@@ -43,7 +46,12 @@
   async function loadData() {
     loading = true
     try {
-      stats = await api.getCompressionAnalytics(since)
+      const [loaded, nodes] = await Promise.all([
+        api.getCompressionAnalytics(since),
+        api.getProviderNodes().catch(() => [] as ProviderNode[]),
+      ])
+      stats = loaded
+      providerNodes = nodes
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
       notifications.error(msg, 'Failed to load compression analytics')
@@ -467,7 +475,7 @@
               <div class="flex flex-wrap items-center justify-between text-xs gap-1">
                 <span class="font-semibold text-text-main flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  {p.provider}
+                  <span title={p.provider}>{providerDisplayName(p.provider, providerNodes)}</span>
                 </span>
                 <span class="text-text-muted">
                   <span class="text-text-main font-medium">{p.count}</span>{t('runs •')}<span class="text-cyan-400 font-mono font-medium">{p.tokensSaved.toLocaleString()}</span>{t('tokens')}</span>
@@ -506,7 +514,7 @@
             <div class="space-y-1.5">
               <div class="flex flex-wrap items-center justify-between text-xs gap-1">
                 <span class="font-semibold text-text-main font-mono text-[11px] truncate max-w-[140px]" title={m.model}>
-                  {m.model}
+                  {modelRefDisplayName(m.model, providerNodes)}
                 </span>
                 <span class="text-text-muted text-[11px]">
                   <span class="text-text-main font-medium">{m.count}</span>{t('runs •')}<span class="text-cyan-400 font-mono font-medium">{m.tokensSaved.toLocaleString()}</span> tokens
@@ -583,7 +591,7 @@
                   {s.timestamp ? s.timestamp.slice(0, 16).replace('T', ' ') : '-'}
                 </td>
                 <td data-label={t('Provider / Model')} class="py-2.5 px-3 text-text-muted">
-                  <span class="font-medium text-text-main">{s.provider}</span> / <span class="font-mono text-[11px]">{s.model}</span>
+                  <span class="font-medium text-text-main" title={s.provider}>{providerDisplayName(s.provider, providerNodes)}</span> / <span class="font-mono text-[11px]">{s.model}</span>
                 </td>
                 <td data-label={t('Mode')} class="py-2.5 px-3 hidden md:table-cell">
                   <span class="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-mono font-semibold uppercase text-brand-500">

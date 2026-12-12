@@ -119,7 +119,6 @@ func RegisterAll() {
 	Register("onomeo", func() Executor { return ForwardOpenAI })
 	Register("ofoxai", func() Executor { return ForwardOpenAI })
 	Register("navy", func() Executor { return ForwardOpenAI })
-	Register("nara", func() Executor { return ForwardOpenAI })
 	Register("nanogpt", func() Executor { return ForwardOpenAI })
 	Register("naga-ac", func() Executor { return ForwardOpenAI })
 	Register("mnn-ai", func() Executor { return ForwardOpenAI })
@@ -175,7 +174,6 @@ func RegisterAll() {
 	Register("kie", func() Executor { return ForwardOpenAI })
 	Register("ovh", func() Executor { return ForwardOVH })
 	Register("ovhcloud", func() Executor { return ForwardOpenAI })
-	Register("featherless-ai", func() Executor { return ForwardOpenAI })
 	Register("grokified", func() Executor { return ForwardOpenAI })
 	Register("predibase", func() Executor { return ForwardOpenAI })
 	Register("modal", func() Executor { return ForwardOpenAI })
@@ -200,12 +198,9 @@ func RegisterAll() {
 	Register("deepinfra", func() Executor { return ForwardOpenAI })
 	Register("sealion", func() Executor { return ForwardOpenAI })
 	Register("zai", func() Executor { return ForwardOpenAI })
-	Register("doubao", func() Executor { return ForwardOpenAI })
 	Register("volcengine", func() Executor { return ForwardOpenAI })
 	Register("baichuan", func() Executor { return ForwardOpenAI })
-	Register("xiaomi-mimo-token-plan", func() Executor { return ForwardOpenAI })
 	Register("qwen-cloud-token-plan", func() Executor { return ForwardOpenAI })
-	Register("alibaba", func() Executor { return ForwardOpenAI })
 	Register("qwen-cloud", func() Executor { return ForwardOpenAI })
 	Register("typhoon", func() Executor { return ForwardOpenAI })
 	Register("sarvam", func() Executor { return ForwardOpenAI })
@@ -234,7 +229,6 @@ func RegisterAll() {
 	Register("opencode-go", func() Executor { return ForwardOpencodeGo })
 	Register("opencode-zen", func() Executor { return ForwardOpencodeZen })
 	Register("vercel-ai-gateway", func() Executor { return ForwardOpenAI })
-	Register("volcengine-ark", func() Executor { return ForwardOpenAI })
 	Register("xiaomi-mimo", func() Executor { return ForwardOpenAI })
 	Register("xiaomi-tokenplan", func() Executor { return ForwardOpenAI })
 	Register("chutes", func() Executor { return ForwardOpenAI })
@@ -262,7 +256,6 @@ func RegisterAll() {
 	// musat-web (muse.ai) is double-gated: ENABLE_WEB_EXECUTORS + MUSE_WEB_ENABLED,
 	// both default off. ForwardMusatWeb enforces both.
 	Register("musat-web", func() Executor { return ForwardMusatWeb })
-	Register("kimi-coding", func() Executor { return ForwardKimi })
 	Register("claude", func() Executor { return ForwardOpenAI })
 	Register("perplexity-agent", func() Executor { return ForwardCodex })
 	Register("codex", func() Executor { return ForwardCodex })
@@ -271,8 +264,6 @@ func RegisterAll() {
 	Register("kimchi", func() Executor { return ForwardKimchi })
 	Register("kiro", func() Executor { return ForwardKiro })
 	Register("maritalk", func() Executor { return ForwardOpenAI })
-	// Amazon Q rides the same Kiro executor (OmniRoute KiroExecutor("amazon-q")).
-	Register("amazon-q", func() Executor { return ForwardKiro })
 	// deepseek-web authenticates with a browser-login userToken exchanged for a
 	// short-lived access token, and gates every completion on a proof of work, so
 	// it needs the full executor rather than the shared passthrough.
@@ -332,7 +323,6 @@ func RegisterAll() {
 	Register("commandcode", func() Executor { return ForwardCommandcode })
 	Register("qoder", func() Executor { return ForwardQoder })
 	Register("qoder-cn", func() Executor { return ForwardQoder })
-	Register("alims-intl", func() Executor { return ForwardOpenAI })
 	Register("api-airforce", func() Executor { return ForwardOpenAI })
 	Register("baidu", func() Executor { return ForwardOpenAI })
 	Register("bazaarlink", func() Executor { return ForwardOpenAI })

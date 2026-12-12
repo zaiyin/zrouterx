@@ -10,36 +10,49 @@ package providers
 // "veo-free" → veoaifree-web. ResolveAlias returns unknown aliases unchanged,
 // and the web executor for each of these targets ships in the weblogin layer.
 var ProviderAliasMap = map[string]string{
-	"veap":           "volcengine-agent-plan",
-	"vecp":           "volcengine-coding-plan",
-	"agnescn":        "agnes-cn",
-	"ali-cn":         "alibaba-cn",
-	"b-ai":           "bai",
-	"agnes-ai":       "agnes",
-	"atria-asi":      "atria",
-	"dahl-inference": "dahl",
-	"thh":            "tokenharbor",
-	"th":             "tokenharbor",
-	"aai":            "assemblyai",
-	"ag":             "antigravity",
-	"ali":            "alicode",
-	"ali-tp":         "alitp-intl",
-	"alii":           "alicode-intl",
-	"alitp":          "alitp-intl",
-	"ant":            "anthropic",
-	"ark":            "volcengine-ark",
-	"az":             "azure",
-	"bb":             "blackbox",
-	"bfl":            "black-forest-labs",
-	"bpm":            "byteplus",
-	"brave":          "brave-search",
-	"br":             "bedrock",
-	"aws-bedrock":    "bedrock",
-	"brx":            "bedrock-xai",
-	"bedrock-grok":   "bedrock-xai",
-	"cb":             "cerebras",
-	"cbai":           "codebuddy-intl",
-	"cc":             "claude",
+	// Legacy ids of registry duplicates removed 2026-12-12 (same endpoint,
+	// same service, ported twice): old model references and connections
+	// stored under these ids resolve to the surviving entry.
+	"nara":                   "nararoute",
+	"featherless-ai":         "featherless",
+	"xiaomi-mimo-token-plan": "xiaomi-tokenplan",
+	"alibaba":                "qwen-cloud",
+	"alims-intl":             "qwen-cloud",
+	"alitp-intl":             "qwen-cloud-token-plan",
+	"doubao":                 "volcengine",
+	"volcengine-ark":         "volcengine-coding-plan",
+	"kimi-coding":            "kimi",
+	"amazon-q":               "kiro",
+	"veap":                   "volcengine-agent-plan",
+	"vecp":                   "volcengine-coding-plan",
+	"agnescn":                "agnes-cn",
+	"ali-cn":                 "alibaba-cn",
+	"b-ai":                   "bai",
+	"agnes-ai":               "agnes",
+	"atria-asi":              "atria",
+	"dahl-inference":         "dahl",
+	"thh":                    "tokenharbor",
+	"th":                     "tokenharbor",
+	"aai":                    "assemblyai",
+	"ag":                     "antigravity",
+	"ali":                    "alicode",
+	"ali-tp":                 "qwen-cloud-token-plan",
+	"alii":                   "alicode-intl",
+	"alitp":                  "qwen-cloud-token-plan",
+	"ant":                    "anthropic",
+	"ark":                    "volcengine-coding-plan",
+	"az":                     "azure",
+	"bb":                     "blackbox",
+	"bfl":                    "black-forest-labs",
+	"bpm":                    "byteplus",
+	"brave":                  "brave-search",
+	"br":                     "bedrock",
+	"aws-bedrock":            "bedrock",
+	"brx":                    "bedrock-xai",
+	"bedrock-grok":           "bedrock-xai",
+	"cb":                     "cerebras",
+	"cbai":                   "codebuddy-intl",
+	"cc":                     "claude",
 	// claude-web's picker alias: the registry meta publishes "cw" but no
 	// resolve entry existed, so cw/<model> fell through to the unknown
 	// provider instead of the web lane.
@@ -162,7 +175,7 @@ var ProviderAliasMap = map[string]string{
 	"runway":         "runwayml",
 	"stability":      "stability-ai",
 	"tg":             "together",
-	"vali":           "volcengine-ark",
+	"vali":           "volcengine-coding-plan",
 	"vercel":         "vercel-ai-gateway",
 	"vn":             "venice",
 	"xmtp":           "xiaomi-tokenplan",
@@ -201,7 +214,7 @@ var ProviderAliasMap = map[string]string{
 	"venice-web":         "venice",
 	"blackbox-web":       "blackbox",
 	"xai-oauth":          "xai",
-	"kimi-coding-apikey": "kimi-coding",
+	"kimi-coding-apikey": "kimi",
 	"kepler":             "ovh",
 	"kepler-ai":          "ovh",
 	"ovh-kepler":         "ovh",
@@ -238,7 +251,7 @@ var ProviderAliasMap = map[string]string{
 	"lambda":             "lambda-ai",
 	"ms":                 "modelscope",
 	"ollamacloud":        "ollama-cloud",
-	"mimotp":             "xiaomi-mimo-token-plan",
+	"mimotp":             "xiaomi-tokenplan",
 	"qct":                "qwen-cloud-token-plan",
 	"qwc":                "qwen-cloud",
 	"ling":               "ant-ling",
@@ -253,7 +266,7 @@ var ProviderAliasMap = map[string]string{
 	"gld":                "gitlab",
 	"of":                 "openference",
 	"wb":                 "workbuddy",
-	"aq":                 "amazon-q",
+	"aq":                 "kiro",
 	"iflytek":            "sparkdesk",
 	"gitlab-duo":         "gitlab",
 	"lmarena":            "arena-ai",
@@ -314,6 +327,21 @@ func ResolveAlias(alias string) string {
 		return canonical
 	}
 	return alias
+}
+
+// LegacyProviderIDs returns the alias spellings that resolve to a canonical
+// provider id. Connections created before a registry duplicate was removed
+// (or under an alias spelling) stay stored under the old id; the connection
+// lookup consults these so removing the duplicate entry does not orphan
+// the accounts registered under it.
+func LegacyProviderIDs(canonical string) []string {
+	var out []string
+	for alias, target := range ProviderAliasMap {
+		if target == canonical && alias != canonical {
+			out = append(out, alias)
+		}
+	}
+	return out
 }
 
 // IsNoAuthProvider reports whether a provider is marked noAuth in the registry,

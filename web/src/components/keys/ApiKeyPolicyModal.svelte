@@ -2,7 +2,8 @@
 <!-- ZRouterX — fork of 9RouterX by yanstd888 (https://github.com/yanstd888/9routerx), maintained by zaiyin (https://github.com/zaiyin/zrouterx) -->
 <script lang="ts">
   import { t } from '../../lib/i18n.svelte'
-  import { api, type APIKey, type APIKeyPolicy, type Plan } from '../../api/client'
+  import { api, type APIKey, type APIKeyPolicy, type Plan, type ProviderNode } from '../../api/client'
+  import { modelRefDisplayName } from '../../lib/providerDisplay'
   import { Loader2, Save, X } from 'lucide-svelte'
   import { isNavEntryHidden } from '../../lib/navVisibility.svelte'
 
@@ -237,7 +238,9 @@
   // open: a failed read leaves the select empty but does NOT block the save,
   // because the plan is only written when the operator picks one — an omitted
   // planId leaves the stored assignment alone.
+  let providerNodes = $state<ProviderNode[]>([])
   $effect(() => {
+    void api.getProviderNodes().then((nodes) => { providerNodes = nodes }).catch(() => {})
     if (!hasLoadedModels) loadModels()
     if (!hasLoadedHidden) void loadHiddenModels()
     if (!plansHidden) void loadPlans()
@@ -902,7 +905,7 @@
               <span
                 class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-brand-500/10 border border-brand-500/25 font-code text-[11px] text-brand-500"
               >
-                {pattern}
+                <span title={pattern}>{modelRefDisplayName(pattern, providerNodes)}</span>
                 <button
                   type="button"
                   onclick={() => (models = models.filter((_, idx) => idx !== i))}

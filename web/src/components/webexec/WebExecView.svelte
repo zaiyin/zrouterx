@@ -10,6 +10,7 @@
   import { reloadProviderCatalog } from '../../lib/providers'
   import { t } from '../../lib/i18n.svelte'
   import { notifications } from '../../lib/notifications'
+  import { customNodeSuffix } from '../../lib/providerDisplay'
 
   // FASE 10.0 web-executor dashboard. The pool and its 15-minute health job
   // live server-side (internal/webexec); this view draws one card per provider
@@ -215,7 +216,7 @@
           <div class="flex items-start justify-between gap-3">
             <div>
               <p class="font-semibold text-text-main text-[13px]">{providerLabel(row.provider)}</p>
-              <p class="text-[11px] text-text-muted font-code">{row.provider}</p>
+              <p class="text-[11px] text-text-muted font-code">{customNodeSuffix(row.provider) ?? row.provider}</p>
             </div>
             <Toggle
               checked={row.enabled}

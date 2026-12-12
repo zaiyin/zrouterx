@@ -17,6 +17,7 @@
     type ConnectionUsageResponse,
     type GLMResetCard,
     type ProviderConnection,
+    type ProviderNode,
     type ZCodeBonusClaimResponse,
     type ZCodeBonusPlan,
   } from '../api/client'
@@ -32,7 +33,7 @@
     formatZCodeBonusGrants,
     type ZCodeBonusClaimKind,
   } from '../lib/zcodeBonus'
-  import { PROVIDER_CATALOG } from '../lib/providers'
+  import { providerDisplayName } from '../lib/providerDisplay'
   import { copyToClipboard } from '../lib/clipboard'
   import { emailPrivacy, formatEmailLabel } from '../lib/privacy'
   import Toggle from '../lib/ui/Toggle.svelte'
@@ -724,9 +725,11 @@
     }, 2000)
   }
 
+  // Custom nodes resolve to their configured name · prefix; the raw
+  // synthetic id ("openai-compatible-chat-…") is never the label.
+  let providerNodes = $state<ProviderNode[]>([])
   function providerLabel(providerId: string): string {
-    const cat = PROVIDER_CATALOG.find((p) => p.id === providerId || p.alias === providerId)
-    return cat?.name || providerId
+    return providerDisplayName(providerId, providerNodes)
   }
 
   function isConnectionDepleted(conn: ProviderConnection): boolean {
@@ -1087,6 +1090,7 @@
   })
 
   onMount(() => {
+    void api.getProviderNodes().then((nodes) => { providerNodes = nodes }).catch(() => {})
     // Seed from props to avoid a flash of empty state
     if (initialConns.length > 0 && connections.length === 0) {
       connections = initialConns
@@ -1498,7 +1502,7 @@
                 >
                   <img
                     src={getIconPath(conn.provider)}
-                    alt={conn.provider}
+                    alt={providerLabel(conn.provider)}
                     class="size-8 object-contain"
                     onerror={(e) => {
                       ;(e.currentTarget as HTMLImageElement).style.display = 'none'

@@ -1,6 +1,6 @@
 // 9RouterX — all source code port and modification by https://github.com/yanstd888/ — https://t.me/aiclub_id
 // ZRouterX — fork of 9RouterX by yanstd888 (https://github.com/yanstd888/9routerx), maintained by zaiyin (https://github.com/zaiyin/zrouterx)
-import { PROVIDER_CATALOG } from '../../lib/providers'
+export { providerDisplayName } from '../../lib/providerDisplay'
 
 export type MainTab = 'overview' | 'details'
 export type PeriodPreset = 'today' | '24h' | '7d' | '30d' | '60d' | 'all'
@@ -233,26 +233,8 @@ export const TABLE_OPTIONS: { value: TableView; label: string }[] = [
   { value: 'endpoint', label: 'Usage by Endpoint' },
 ]
 
-// providerDisplayName resolves a stored provider id to the label the dashboard
-// shows. Custom compatible nodes persist under a synthetic id
-// ("openai-compatible-chat-<suffix>") whose suffix can be mixed-case ("Wildy"),
-// while the catalog carries the display name for everything else. Lookups fold
-// case so a lowercased caller key ("...-wildy") still matches the stored node
-// row. Unknown ids pass through unchanged.
-export function providerDisplayName(
-  providerId?: string | null,
-  nodes?: { id: string; name?: string }[]
-): string {
-  const id = (providerId || '').trim()
-  if (!id) return 'unknown'
-  const lower = id.toLowerCase()
-  const node = nodes?.find((n) => n?.id === id || n?.id?.toLowerCase().trim() === lower)
-  if (node?.name) return node.name
-  const cat = PROVIDER_CATALOG.find(
-    (p) => p.id === id || p.alias === id || p.id.toLowerCase() === lower || p.alias?.toLowerCase() === lower
-  )
-  return cat?.name || id
-}
+// providerDisplayName lives in lib/providerDisplay (shared by every view
+// that names a provider); re-exported above for existing imports.
 
 export function fmt(n?: number): string {
   return (n || 0).toLocaleString()

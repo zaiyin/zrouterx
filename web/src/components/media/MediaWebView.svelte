@@ -4,6 +4,7 @@
   import { t } from '../../lib/i18n.svelte'
   import { ChevronRight, Globe, Layers, Plus, Search, Trash2, X } from 'lucide-svelte'
   import { notifications } from '../../lib/notifications'
+  import { modelRefDisplayName } from '../../lib/providerDisplay'
   import { api, type Combo, type ProviderConnection } from '../../api/client'
   import { getProvidersByKind, type ProviderCatalogItem } from '../../lib/providers'
   import Badge from '../../lib/ui/Badge.svelte'
@@ -260,7 +261,7 @@
           <div class="space-y-1.5 mb-3">
             {#each manageModels as model, idx}
               <div class="flex items-center justify-between px-3 py-1.5 rounded-lg border border-border bg-bg text-xs">
-                <span class="font-mono">{model}</span>
+                <span class="font-mono" title={model}>{modelRefDisplayName(model)}</span>
                 <button type="button" onclick={() => removeModelFromManage(idx)} class="text-red-500 hover:text-red-600 cursor-pointer" title={t('Remove')}><X class="w-4 h-4" /></button>
               </div>
             {/each}
