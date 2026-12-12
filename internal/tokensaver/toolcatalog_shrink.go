@@ -1,12 +1,14 @@
 // 9RouterX — this file is part of a port maintained by https://github.com/yanstd888/ — https://t.me/aiclub_id
 package tokensaver
 
-import "os"
+import (
+	"zrouterx/proxy/internal/envcompat"
+)
 
 // ShrinkEnabled reports whether B3 tool-catalog compression is switched on.
 // Default OFF: unset keeps the request body byte-identical to what arrived.
 func ShrinkEnabled() bool {
-	return os.Getenv("9ROUTERX_TOOL_CATALOG_SHRINK") == "1"
+	return envcompat.Getenv("ZROUTERX_TOOL_CATALOG_SHRINK") == "1"
 }
 
 // shrinkableStringKeys are the PROSE keys stripped when the catalog is shrunk.

@@ -7,9 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
+	"zrouterx/proxy/internal/envcompat"
 
 	"zrouterx/proxy/internal/handlerutil"
 )
@@ -109,7 +109,7 @@ func ResolveMaxBodyBytes(configured int64) int64 {
 // default via ResolveMaxBodyBytes, so an unconfigured gateway is unchanged.
 func MaxRequestBodyBytesFromEnv() int64 {
 	var configured int64
-	if v := os.Getenv("9ROUTERX_MAX_REQUEST_BODY_BYTES"); v != "" {
+	if v := envcompat.Getenv("ZROUTERX_MAX_REQUEST_BODY_BYTES"); v != "" {
 		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
 			configured = n
 		}

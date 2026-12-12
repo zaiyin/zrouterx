@@ -4,7 +4,7 @@ package executor
 import (
 	"bytes"
 	"encoding/json"
-	"os"
+	"zrouterx/proxy/internal/envcompat"
 )
 
 // continuationsSignals are the upstream error markers that mean the prior-turn
@@ -85,5 +85,5 @@ func stripCorruptedReasoning(body []byte) ([]byte, bool) {
 // recovery is switched on. Set 9ROUTERX_RESPONSES_RECOVERY=1 to enable. Default
 // OFF: an unset variable keeps the existing single-attempt behavior byte-identical.
 func responsesRecoveryEnabled() bool {
-	return os.Getenv("9ROUTERX_RESPONSES_RECOVERY") == "1"
+	return envcompat.Getenv("ZROUTERX_RESPONSES_RECOVERY") == "1"
 }

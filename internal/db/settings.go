@@ -164,41 +164,41 @@ type SettingsData struct {
 	// ComboCapabilityGrouping (A8) auto-groups the combo model picker by model
 	// capability (vision / reasoning / general) instead of by provider. Off by
 	// default: an existing install keeps the provider grouping it is used to.
-	ComboCapabilityGrouping      bool     `json:"comboCapabilityGrouping"`
+	ComboCapabilityGrouping bool `json:"comboCapabilityGrouping"`
 	// StatuslineEnabled (B5) serves the lightweight GET /api/statusline JSON
 	// (today's usage per provider/model/cost) for statusline integrations such
 	// as Claude Code / OpenCode. Off by default: an operator who never turned it
 	// on gets no new route at all, and it sits behind dashboard session auth so
 	// it is never publicly reachable.
-	StatuslineEnabled            bool     `json:"statuslineEnabled"`
+	StatuslineEnabled bool `json:"statuslineEnabled"`
 	// QuotaWaitEnabled (B2) turns on backpressure when every connection in a
 	// combo is quota-exhausted: hold the request until the earliest known reset
 	// (bounded by QuotaWaitMaxSeconds) and retry, instead of returning 429
 	// immediately. Off by default = fail-fast, byte-identical to the historical
 	// combo-exhaustion path.
-	QuotaWaitEnabled             bool     `json:"quotaWaitEnabled"`
+	QuotaWaitEnabled bool `json:"quotaWaitEnabled"`
 	// QuotaWaitMaxSeconds caps how long quota-wait holds a request before
 	// giving up and returning 429. Zero or negative falls back to 60s. Only
 	// read when QuotaWaitEnabled is true.
-	QuotaWaitMaxSeconds          int      `json:"quotaWaitMaxSeconds,omitempty"`
+	QuotaWaitMaxSeconds int `json:"quotaWaitMaxSeconds,omitempty"`
 	// ContextWindowFallbackEnabled (B7) reroutes a combo to the first candidate
 	// whose context window fits the estimated request size (chars/4), when the
 	// leading candidate would overflow. Off by default = never reroute, the
 	// historical byte-identical combo order. Distinct from the F3 learned caps,
 	// which clamp max_tokens rather than rerouting.
-	ContextWindowFallbackEnabled bool     `json:"contextWindowFallbackEnabled"`
+	ContextWindowFallbackEnabled bool `json:"contextWindowFallbackEnabled"`
 	// WeightedCredentialScheduling (B8) draws connections proportionally to an
 	// operator-assigned per-connection weight (data.scheduleWeight). Off by
 	// default = the historical egalitarian priority order; weight 0 excludes a
 	// connection from rotation; absent weight = egalitarian (weight 1).
-	WeightedCredentialScheduling bool     `json:"weightedCredentialScheduling"`
+	WeightedCredentialScheduling bool `json:"weightedCredentialScheduling"`
 	// ReversibleCompaction (B10) makes the context squeezer reversible: instead
 	// of permanently dropping a large tool output or file, the payload is parked
 	// in a TTL store under a [9rx-ref:id] marker and a get_original_context(id)
 	// tool call fetches the original bytes back. Off by default = the historical
 	// permanent squeezer path, byte-identical.
-	ReversibleCompaction         bool     `json:"reversibleCompaction"`
-	AutoUpdate                   bool     `json:"autoUpdate"`
+	ReversibleCompaction bool `json:"reversibleCompaction"`
+	AutoUpdate           bool `json:"autoUpdate"`
 	// UpdateCheckEnabled governs the version CHECK (the dashboard banner and
 	// the background freshness ticker), not the install. Default ON — a fresh
 	// install learns about releases unless the operator opts out. Distinct

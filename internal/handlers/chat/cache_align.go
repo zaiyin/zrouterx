@@ -4,14 +4,14 @@ package chat
 import (
 	"bytes"
 	stdjson "encoding/json"
-	"os"
 	"sort"
+	"zrouterx/proxy/internal/envcompat"
 )
 
 // CacheAlignEnabled reports whether cache-aligned tool ordering (A12) is on.
 // Default OFF: unset keeps the request payload byte-identical.
 func CacheAlignEnabled() bool {
-	return os.Getenv("9ROUTERX_CACHE_ALIGN") == "1"
+	return envcompat.Getenv("ZROUTERX_CACHE_ALIGN") == "1"
 }
 
 // toolNameShape reads a tool's name from either wire shape: the OpenAI form

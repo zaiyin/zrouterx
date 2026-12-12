@@ -9,11 +9,11 @@ import (
 	"fmt"
 	"hash/fnv"
 	"net/http"
-	"os"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
+	"zrouterx/proxy/internal/envcompat"
 
 	"zrouterx/proxy/internal/constants"
 	"zrouterx/proxy/internal/db"
@@ -174,7 +174,7 @@ func (h *ChatHandler) LogFailure(
 	failureRepo := h.Repo
 	failureID, failureProvider := reqID, info.Provider
 	failureModel, failureConn := info.Model, info.ConnectionID
-	failureData := RedactRequestDetail(string(reqData), redactionPresetFromEnv(os.Getenv("9ROUTERX_REQUEST_REDACTION")))
+	failureData := RedactRequestDetail(string(reqData), redactionPresetFromEnv(envcompat.Getenv("ZROUTERX_REQUEST_REDACTION")))
 	failureAPIKey, failureEndpoint := info.APIKey, info.Endpoint
 	// A failed request still counts as a request against the caller's
 	// per-interval cap (port(serenhope): upstream increments usedRequests once
@@ -522,7 +522,7 @@ func (h *ChatHandler) logUsage(ctx context.Context, info *UsageLogInfo, usage *t
 		detailRepo := h.Repo
 		detailID, detailProvider := reqID, info.Provider
 		detailModel, detailConn := info.Model, info.ConnectionID
-		detailData := RedactRequestDetail(string(reqData), redactionPresetFromEnv(os.Getenv("9ROUTERX_REQUEST_REDACTION")))
+		detailData := RedactRequestDetail(string(reqData), redactionPresetFromEnv(envcompat.Getenv("ZROUTERX_REQUEST_REDACTION")))
 		enqueueUsageWrite(func() {
 			if err := detailRepo.InsertRequestDetail(detailID, detailProvider, detailModel, detailConn, "success", detailData); err != nil {
 				log.Error("usage", "insert request detail failed", "error", err)

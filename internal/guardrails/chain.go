@@ -3,14 +3,14 @@ package guardrails
 
 import (
 	json "encoding/json/v2"
-	"os"
+	"zrouterx/proxy/internal/envcompat"
 )
 
 // GuardrailChainingEnabled reports whether per-request guardrail chaining (A14)
 // is on. Default OFF: unset keeps the historical single-guardrail behaviour
 // (most-specific policy wins outright) — byte-identical to before.
 func GuardrailChainingEnabled() bool {
-	return os.Getenv("9ROUTERX_GUARDRAIL_CHAIN") == "1"
+	return envcompat.Getenv("ZROUTERX_GUARDRAIL_CHAIN") == "1"
 }
 
 // marshalPolicyConfig serialises a policy config the way it is stored, so the

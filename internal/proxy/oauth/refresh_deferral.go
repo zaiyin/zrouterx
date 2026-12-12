@@ -2,14 +2,14 @@
 package oauth
 
 import (
-	"os"
+	"zrouterx/proxy/internal/envcompat"
 )
 
 // RefreshDeferralEnabled reports whether auth refresh deferral (A7) is on.
 // Default OFF: an unset variable keeps the current blocking RunRefresh behavior
 // byte-identical.
 func RefreshDeferralEnabled() bool {
-	return os.Getenv("9ROUTERX_REFRESH_DEFERRAL") == "1"
+	return envcompat.Getenv("ZROUTERX_REFRESH_DEFERRAL") == "1"
 }
 
 // RunRefreshDeferred is the A7 deferral variant of RunRefresh. Instead of a

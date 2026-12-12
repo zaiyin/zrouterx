@@ -5,7 +5,7 @@ import (
 	"bytes"
 	"context"
 	"net/http"
-	"os"
+	"zrouterx/proxy/internal/envcompat"
 
 	"zrouterx/proxy/internal/semanticcache"
 )
@@ -14,7 +14,7 @@ import (
 // is served (A13). Default OFF: unset keeps the streaming lane rejecting cache
 // lookups/stores outright — the historical byte-identical behaviour.
 func StreamingSemanticCacheEnabled() bool {
-	return os.Getenv("9ROUTERX_STREAMING_SEMANTIC_CACHE") == "1"
+	return envcompat.Getenv("ZROUTERX_STREAMING_SEMANTIC_CACHE") == "1"
 }
 
 // storeStreamCache persists the aggregated SSE payload of a completed stream so

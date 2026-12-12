@@ -4,8 +4,8 @@ package middleware
 import (
 	"compress/gzip"
 	"net/http"
-	"os"
 	"strings"
+	"zrouterx/proxy/internal/envcompat"
 )
 
 // responseCompressionMinBytes is the smallest body worth gzipping: below it the
@@ -18,7 +18,7 @@ const maxCompressedResponseBytes = 32 << 20
 // ResponseCompressionEnabled reports whether response compression negotiation
 // (A10) is on. Default OFF: unset keeps responses uncompressed, byte-identical.
 func ResponseCompressionEnabled() bool {
-	return os.Getenv("9ROUTERX_RESPONSE_COMPRESSION") == "1"
+	return envcompat.Getenv("ZROUTERX_RESPONSE_COMPRESSION") == "1"
 }
 
 // acceptsGzip reports whether the client advertised gzip in Accept-Encoding.
