@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"zrouterx/proxy/internal/db"
 )
@@ -49,7 +50,7 @@ func TestStatuslineEnabledServesJSONShape(t *testing.T) {
 	if _, err := repo.RawDB().Exec(
 		`INSERT INTO usageHistory (timestamp, provider, model, apiKey, promptTokens, completionTokens, cost, status)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		"2026-12-05T10:00:00Z", "claude", "claude-sonnet", "masked-key-1", 100, 50, 0.25, "success",
+		time.Now().UTC().Format(time.RFC3339), "claude", "claude-sonnet", "masked-key-1", 100, 50, 0.25, "success",
 	); err != nil {
 		t.Fatalf("seed usage: %v", err)
 	}
