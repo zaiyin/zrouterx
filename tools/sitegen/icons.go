@@ -124,7 +124,6 @@ var headingIcons = map[string]string{
 	"claude-web-unofficial-opt-in":                                          "cloud",
 	"warp-egress-for-opencode-free-opt-in":                                  "triangle-alert",
 	"risky-opt-ins-claude-fingerprint-alignment--gemini-web-cookie-renewal": "triangle-alert",
-	"sponsored-providers":                                                   "signal",
 	"star-history":                                                          "activity",
 	"frequently-asked-questions-faq":                                        "help-circle",
 	"contributing":                                                          "users",

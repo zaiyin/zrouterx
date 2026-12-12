@@ -21,16 +21,13 @@ const (
 	CategoryAPIKey      Category = "apikey"      // paid API key
 	CategoryWebCookie   Category = "webCookie"   // web session cookie
 	CategoryCustom      Category = "custom"      // openai-compatible-* / anthropic-compatible-*
-	CategorySponsorship Category = "sponsorship" // paid sponsor placements
 )
 
 // CategoryOrder is the order the dashboard renders the sections in. Upstream
 // puts Compatible Endpoints first because those are the endpoints an operator
 // creates themselves; the rest follow by how much of the setup is done for them.
-// Sponsorship sits right before OAuth: it is a placement, not an auth lane.
 var CategoryOrder = []Category{
 	CategoryCustom,
-	CategorySponsorship,
 	CategoryOAuth,
 	CategoryFreeTier,
 	CategoryFree,
@@ -85,8 +82,6 @@ func GetCategoryLabel(cat Category) string {
 		return "API Key Providers"
 	case CategoryWebCookie:
 		return "Web Cookie Providers"
-	case CategorySponsorship:
-		return "Sponsorship"
 	default:
 		return "Other Providers"
 	}

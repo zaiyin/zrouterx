@@ -70,12 +70,6 @@
   let cookieGuide = $derived(getCookieGuide(providerId))
   let providerWebsite = $derived(catalogItem?.website || '')
   let isCookie = $derived(providerAuthType === 'cookie' || catalogItem?.category === 'webCookie')
-  // A sponsorship placeholder has no service kinds (it is an advertising slot,
-  // not a lane) and cannot be connected. supertoken, the real sponsor, does
-  // carry llm and stays connectable.
-  let isSponsorPlaceholder = $derived(
-    catalogItem?.category === 'sponsorship' && !(catalogItem?.serviceKinds ?? ['llm']).includes('llm')
-  )
   // A browser-login provider stores a pasted session credential, not an API key.
   // The dashboard probe dispatcher already branches on authType 'cookie'
   // (connection_probe.go), so persisting 'apikey' here made every cookie
@@ -523,7 +517,6 @@
    * lives in the local AWS config and there is nothing to paste.
    */
   let saveDisabled = $derived(
-    isSponsorPlaceholder ||
       saving ||
       (!isOllamaLocal && !formName.trim()) ||
       (!credentialIsOptional && !(isDualCookie ? cookiePrimary : formApiKey).trim()) ||
@@ -805,11 +798,6 @@
           </div>
         {:else}
           <form onsubmit={handleSubmit} class="flex flex-col gap-4">
-            {#if isSponsorPlaceholder}
-              <div class="rounded-[10px] border border-border bg-surface-2 px-3 py-2.5 text-sm text-text-main">
-                {t('Sponsor slot available. Contact telegram @yanstd888 to claim this slot.')}
-              </div>
-            {/if}
             <div>
               <label for="connName" class={labelCls}>{t('Name')}<span class="text-red-500">*</span>
               </label>

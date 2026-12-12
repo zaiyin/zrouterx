@@ -23,7 +23,6 @@ type counts struct {
 	FreeTier    int `json:"freeTier"`
 	Free        int `json:"free"`
 	WebCookie   int `json:"webCookie"`
-	Sponsorship int `json:"sponsorship"`
 }
 
 // collect derives every number from the upstream provider configurations through
@@ -44,8 +43,6 @@ func collect() counts {
 			c.Free++
 		case providers.CategoryWebCookie:
 			c.WebCookie++
-		case providers.CategorySponsorship:
-			c.Sponsorship++
 		}
 		c.Total++
 	}
@@ -72,8 +69,6 @@ func (c counts) value(key string) (string, bool) {
 		return strconv.Itoa(c.FreeTier + c.Free), true
 	case "webCookie":
 		return strconv.Itoa(c.WebCookie), true
-	case "sponsorship":
-		return strconv.Itoa(c.Sponsorship), true
 	}
 	return "", false
 }
