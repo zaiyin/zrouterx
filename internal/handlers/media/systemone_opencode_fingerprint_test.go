@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"9routerx/proxy/internal/db"
-	"9routerx/proxy/internal/handlerutil"
+	"zrouterx/proxy/internal/db"
+	"zrouterx/proxy/internal/handlerutil"
 )
 
 // A probe of an opencode free-tier systemone model (kind=systemone, e.g.
