@@ -641,6 +641,14 @@ type databaseExport struct {
 	CustomModels        []any            `json:"customModels"`
 	MitmAlias           map[string]any   `json:"mitmAlias"`
 	Pricing             map[string]any   `json:"pricing"`
+	// Batch 8 coverage extension (settings_backup_extra.go): every kv scope,
+	// the policy/group tables, and the capped log tables. omitempty keeps an
+	// export from an older build distinguishable from an empty section.
+	KV                 map[string]map[string]any   `json:"kv,omitempty"`
+	Plans              []map[string]any            `json:"plans,omitempty"`
+	Teams              []map[string]any            `json:"teams,omitempty"`
+	APIKeyBillingTeams []map[string]any            `json:"apiKeyBillingTeams,omitempty"`
+	Logs               map[string][]map[string]any `json:"logs,omitempty"`
 }
 
 // queryer is the read surface shared by *sql.DB and *sql.Tx, so the export
@@ -729,7 +737,7 @@ func (h *DashboardHandler) exportDatabase(ctx context.Context) (*databaseExport,
 		        ipWhitelist, systemPrompt, permissions,
 		        allowedProviders, allowedCombos, allowedKinds,
 		        requestLimit, usedRequests, requestResetInterval, requestResetAt,
-		        limitKind
+		        limitKind, billingTeamId
 		   FROM apiKeys`); err != nil {
 		return nil, fmt.Errorf("export apiKeys: %w", err)
 	}
@@ -772,6 +780,9 @@ func (h *DashboardHandler) exportDatabase(ctx context.Context) (*databaseExport,
 
 	if err := loadKVScopes(tx, out); err != nil {
 		return nil, fmt.Errorf("export kv: %w", err)
+	}
+	if err := exportBackupExtra(tx, out); err != nil {
+		return nil, err
 	}
 	// Nothing was written, so the commit only releases the snapshot. It is
 	// still required: the deferred Rollback would undo nothing but would end
@@ -1040,9 +1051,9 @@ func (h *DashboardHandler) importDatabase(ctx context.Context, payload map[strin
 			        ipWhitelist, systemPrompt, permissions,
 			        allowedProviders, allowedCombos, allowedKinds,
 			        requestLimit, usedRequests, requestResetInterval, requestResetAt,
-			        limitKind)
+			        limitKind, billingTeamId)
 			 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-			        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			k["id"], k["key"],
 			// The verifier and its index travel with the row: a restore that
 			// kept only the sentinel `key` would bring back a key that can no
@@ -1084,6 +1095,9 @@ func (h *DashboardHandler) importDatabase(ctx context.Context, payload map[strin
 			intDefault(k["requestLimit"], 0), intDefault(k["usedRequests"], 0),
 			intDefault(k["requestResetInterval"], 0), stringDefault(k["requestResetAt"], ""),
 			stringDefault(k["limitKind"], ""),
+			// The key group assignment travels so the shared cap still
+			// applies after a restore (batch 8 key groups).
+			stringDefault(k["billingTeamId"], ""),
 		); err != nil {
 			return nil, err
 		}
@@ -1130,6 +1144,11 @@ func (h *DashboardHandler) importDatabase(ctx context.Context, payload map[strin
 		return nil, err
 	}
 	if err := writeKVPayload(tx, "pricing", payload["pricing"], true); err != nil {
+		return nil, err
+	}
+	// Batch 8 sections, presence-gated: an older backup without them leaves
+	// the live kv scopes / policy tables / logs untouched.
+	if err := importBackupExtra(tx, payload); err != nil {
 		return nil, err
 	}
 

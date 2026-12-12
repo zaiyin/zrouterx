@@ -1363,11 +1363,22 @@ func budgetCheck(w http.ResponseWriter, r *http.Request, apiKey *models.APIKey, 
 	// A hash-only key has no plaintext left; its ledger spelling is the mask
 	// stored at issuance, which the reader matches like any other secret.
 	secret := db.LedgerIdentity(apiKey)
-	if !limits.Budget.Armed() || secret == "" {
-		return false
-	}
 	reader := rlFromRequest(r)
 	if reader == nil {
+		return false
+	}
+	// Key-group shared cap (serenhope, batch 8): checked even when the key
+	// itself has no budget armed — the group's pool is the ceiling. It runs
+	// first so a spent group refuses with the group named, not a per-key
+	// message the operator would chase on the wrong row.
+	if gd, gb := budget.CheckGroup(r.Context(), reader.budgetReader(), apiKey.ID, time.Now()); gd.Refuse {
+		log.Warn("rate limit", "key group budget exhausted", "key", apiKey.ID,
+			"group", gb.GroupName, "spendMicros", gd.Spend.Micros, "limitMicros", gb.LimitMicros)
+		observ.IncRateLimitReject("budget_group", apiKey.ID)
+		rejectGroupBudgetExhausted(w, gd, gb)
+		return true
+	}
+	if !limits.Budget.Armed() || secret == "" {
 		return false
 	}
 	d := budget.Check(r.Context(), reader.budgetReader(), secret, limits.Budget, time.Now())
@@ -1854,4 +1865,22 @@ func promptTokensForRequest(r *http.Request) int {
 		Closer: original,
 	}
 	return estimatePromptTokens(body)
+}
+
+// rejectGroupBudgetExhausted answers a key whose group's shared pool is
+// spent: same 429 quota_exceeded shape as the per-key budget, naming the
+// group so the operator knows which ceiling to raise.
+func rejectGroupBudgetExhausted(w http.ResponseWriter, d budget.Decision, gb budget.GroupBudget) {
+	if !d.ResetAt.IsZero() {
+		secs := int(time.Until(d.ResetAt).Seconds())
+		if secs < 1 {
+			secs = 1
+		}
+		w.Header().Set("Retry-After", strconv.Itoa(secs))
+	}
+	w.Header().Set("X-Budget-Limit", budget.FormatMicros(gb.LimitMicros))
+	w.Header().Set("X-Budget-Spent", budget.FormatMicros(gb.SpendMicros))
+	handlerutil.WriteJSONErrorCode(w, http.StatusTooManyRequests, "quota_exceeded",
+		fmt.Sprintf("Budget exhausted for API key group %q ($%s of $%s this %s period).",
+			gb.GroupName, budget.FormatMicros(gb.SpendMicros), budget.FormatMicros(gb.LimitMicros), gb.Period))
 }

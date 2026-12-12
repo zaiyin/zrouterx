@@ -107,6 +107,32 @@ func (r *Repo) GetComboByName(name string) (*models.Combo, error) {
 	return &combo, nil
 }
 
+// GetComboByNameFold is GetComboByName with ASCII case-insensitive matching.
+// Dispatch resolves combo names exactly, so a case-variant request never
+// reaches a combo today; the access gate uses this so its verdict is about
+// the combo the operator named, whatever case the client spelled — the
+// allowlist gate already matches case-insensitively, and the two must agree
+// (MIBP 469f28d audit). An exact match wins over a folded one.
+func (r *Repo) GetComboByNameFold(name string) (*models.Combo, error) {
+	if combo, err := r.GetComboByName(name); err != nil || combo != nil {
+		return combo, err
+	}
+	var combo models.Combo
+	err := scanCombo(r.db.QueryRow(
+		"SELECT "+r.comboColumnList()+" FROM combos WHERE name = ? COLLATE NOCASE LIMIT 1",
+		name,
+	).Scan, &combo, r.combosBudgetPresent())
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	settings, _ := r.GetSettings()
+	resolveComboStrategy(&combo, settings)
+	return &combo, nil
+}
+
 // GetComboById retrieves a combo configuration by its ID.
 func (r *Repo) GetComboById(id string) (*models.Combo, error) {
 	var combo models.Combo

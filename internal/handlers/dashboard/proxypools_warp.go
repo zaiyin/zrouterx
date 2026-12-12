@@ -31,6 +31,8 @@ import (
 // cooldownRemainingMs, dockerAvailable }.
 func (h *DashboardHandler) HandleGetWarpEgress(w http.ResponseWriter, r *http.Request) {
 	mode := "none"
+	endpoints := []string{}
+	fallbackDirect := false
 	if h.Repo != nil {
 		settings, err := h.Repo.GetSettings()
 		if err != nil {
@@ -42,6 +44,8 @@ func (h *DashboardHandler) HandleGetWarpEgress(w http.ResponseWriter, r *http.Re
 			if mode == "" {
 				mode = "none"
 			}
+			endpoints = warpegress.ValidEndpoints(settings.OpenCodeWarpEndpoints)
+			fallbackDirect = settings.OpenCodeWarpFallbackDirect
 		}
 	}
 	status := warpegress.Default.Status(r.Context())
@@ -58,6 +62,9 @@ func (h *DashboardHandler) HandleGetWarpEgress(w http.ResponseWriter, r *http.Re
 		"lastRotation":        lastRotation,
 		"cooldownRemainingMs": status.CooldownRemainingMs,
 		"dockerAvailable":     status.DockerAvailable,
+		"endpoints":           endpoints,
+		"endpointMode":        len(endpoints) > 0,
+		"fallbackDirect":      fallbackDirect,
 	})
 }
 
@@ -65,6 +72,21 @@ func (h *DashboardHandler) HandleGetWarpEgress(w http.ResponseWriter, r *http.Re
 // Returns { ok, ip, reused, retryAfterMs } — ok=false when the new
 // container never probed healthy, with error naming the cause.
 func (h *DashboardHandler) HandleRotateWarpEgress(w http.ResponseWriter, r *http.Request) {
+	// Endpoint mode rotates the sidecar list; there is no container.
+	if h.Repo != nil {
+		if settings, err := h.Repo.GetSettings(); err == nil && settings != nil {
+			if endpoints := warpegress.ValidEndpoints(settings.OpenCodeWarpEndpoints); len(endpoints) > 0 {
+				res := warpegress.RotatorFor(endpoints).Rotate(r.Context())
+				resp := map[string]any{"ok": res.OK, "reused": res.Reused, "retryAfterMs": 0}
+				if !res.OK {
+					resp["error"] = "no other WARP sidecar endpoint probed healthy"
+					resp["retryAfterMs"] = 60_000
+				}
+				handlerutil.WriteJSON(w, http.StatusOK, resp)
+				return
+			}
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	result, err := warpegress.Default.Rotate(ctx)
@@ -94,7 +116,9 @@ func (h *DashboardHandler) HandleRotateWarpEgress(w http.ResponseWriter, r *http
 // closed set, and an unknown value must not arm an egress by accident.
 func (h *DashboardHandler) HandleSetWarpEgressMode(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Mode string `json:"mode"`
+		Mode           string    `json:"mode"`
+		Endpoints      *[]string `json:"endpoints"`
+		FallbackDirect *bool     `json:"fallbackDirect"`
 	}
 	if raw, err := io.ReadAll(r.Body); err != nil || len(raw) == 0 {
 		handlerutil.WriteJSONError(w, http.StatusBadRequest, "missing request body")
@@ -112,7 +136,19 @@ func (h *DashboardHandler) HandleSetWarpEgressMode(w http.ResponseWriter, r *htt
 		handlerutil.WriteJSONError(w, http.StatusInternalServerError, "no repository")
 		return
 	}
-	if err := h.Repo.UpdateSettingsRaw(map[string]any{"opencodeEgressMode": mode}); err != nil {
+	updates := map[string]any{"opencodeEgressMode": mode}
+	if body.Endpoints != nil {
+		valid := warpegress.ValidEndpoints(*body.Endpoints)
+		if len(valid) != len(*body.Endpoints) {
+			handlerutil.WriteJSONError(w, http.StatusBadRequest, "endpoints must be socks5:// or http(s):// proxy URLs (max 8, no duplicates)")
+			return
+		}
+		updates["opencodeWarpEndpoints"] = valid
+	}
+	if body.FallbackDirect != nil {
+		updates["opencodeWarpFallbackDirect"] = *body.FallbackDirect
+	}
+	if err := h.Repo.UpdateSettingsRaw(updates); err != nil {
 		handlerutil.WriteJSONError(w, http.StatusInternalServerError, "cannot save mode")
 		return
 	}

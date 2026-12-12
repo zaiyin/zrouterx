@@ -6,6 +6,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"zrouterx/proxy/internal/budget"
 )
 
 // Team budget reads and the budget-check gate, split from teams.go so the
@@ -156,4 +158,53 @@ func (r *Repo) CheckTeamBudget(ctx context.Context, teamID string, now time.Time
 		return true, fmt.Errorf("teams: budget check %s: notify: %w", teamID, err)
 	}
 	return true, nil
+}
+
+// GroupBudgetForKey implements budget.GroupReader (serenhope key groups,
+// batch 8): the key's billing team is its group, and the team's
+// max_budget_usd over its budget_duration window is the shared pool every
+// key in the group draws from. Until now that ceiling only raised a
+// notification (CheckTeamBudget); this read is what lets the middleware
+// actually refuse once the pool is spent. Archived teams, unset budgets and
+// unknown durations are unarmed. Spend is the same TeamSpendInWindow sum the
+// dashboard report reads, so enforcement and reporting agree.
+func (r *Repo) GroupBudgetForKey(ctx context.Context, keyID string, now time.Time) (budget.GroupBudget, bool, error) {
+	if r == nil || r.db == nil || keyID == "" {
+		return budget.GroupBudget{}, false, nil
+	}
+	var teamID string
+	err := r.db.QueryRowContext(ctx,
+		`SELECT COALESCE(billingTeamId, '') FROM apiKeys WHERE id = ?`, keyID).Scan(&teamID)
+	if err != nil || teamID == "" {
+		// No column (old schema), no row, or no group: unarmed, fail open.
+		return budget.GroupBudget{}, false, nil
+	}
+	team, err := r.GetTeam(teamID)
+	if err != nil || team.Status != TeamStatusActive || team.MaxBudgetUSD <= 0 ||
+		!IsValidTeamBudgetDuration(team.BudgetDuration) {
+		return budget.GroupBudget{}, false, nil
+	}
+	windowStart := BudgetWindowStart(team.BudgetDuration, now)
+	spendUSD, err := r.TeamSpendInWindow(ctx, teamID, windowStart.Format(time.RFC3339))
+	if err != nil {
+		return budget.GroupBudget{}, false, err
+	}
+	period := budget.PeriodMonthly
+	resetAt := windowStart.AddDate(0, 1, 0)
+	switch team.BudgetDuration {
+	case TeamBudgetDaily:
+		period = budget.PeriodDaily
+		resetAt = windowStart.AddDate(0, 0, 1)
+	case TeamBudgetWeekly:
+		period = budget.PeriodWeekly
+		resetAt = windowStart.AddDate(0, 0, 7)
+	}
+	return budget.GroupBudget{
+		GroupID:     team.ID,
+		GroupName:   team.Name,
+		LimitMicros: int64(team.MaxBudgetUSD * 1_000_000),
+		SpendMicros: int64(spendUSD * 1_000_000),
+		Period:      period,
+		ResetAt:     resetAt,
+	}, true, nil
 }

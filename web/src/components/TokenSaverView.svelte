@@ -145,6 +145,9 @@
   // LoopGuard hint (port of VansRouter loopGuard): one "stop repeating"
   // system-prompt hint injected when a request's history already loops.
   let loopGuardHintEnabled = $state(false)
+  // Paragraph dedup (thunderkex concept): collapse repeated paragraphs in
+  // one request. Opt-in, default OFF — it rewrites user content.
+  let paragraphDedupEnabled = $state(false)
   let semanticCacheEnabled = $state(false)
   let semanticCacheTTL = $state('1440')
   let semanticCacheMaxEntries = $state('1000')
@@ -282,6 +285,7 @@
       if (typeof settings.customPromptEnabled === 'boolean') customPromptEnabled = settings.customPromptEnabled
       if (typeof settings.customPrompt === 'string') customPrompt = settings.customPrompt
       if (typeof settings.loopGuardHintEnabled === 'boolean') loopGuardHintEnabled = settings.loopGuardHintEnabled
+      if (typeof settings.paragraphDedupEnabled === 'boolean') paragraphDedupEnabled = settings.paragraphDedupEnabled
       if (typeof settings.semanticCacheEnabled === 'boolean') semanticCacheEnabled = settings.semanticCacheEnabled
       if (typeof settings.semanticCacheTTL === 'number' && settings.semanticCacheTTL > 0) semanticCacheTTL = String(settings.semanticCacheTTL)
       if (typeof settings.semanticCacheMaxEntries === 'number' && settings.semanticCacheMaxEntries > 0) semanticCacheMaxEntries = String(settings.semanticCacheMaxEntries)
@@ -776,6 +780,11 @@ f6e5d4c3b2a1   redis:7-alpine "docker-entrypoint.s…"   2 hours ago     Up 2 ho
   function handleToggleLoopGuardHint(value: boolean) {
     loopGuardHintEnabled = value
     patchSetting({ loopGuardHintEnabled: value })
+  }
+
+  function handleToggleParagraphDedup(value: boolean) {
+    paragraphDedupEnabled = value
+    patchSetting({ paragraphDedupEnabled: value })
   }
 
   function copyInstallCommand() {
@@ -1933,6 +1942,25 @@ f6e5d4c3b2a1   redis:7-alpine "docker-entrypoint.s…"   2 hours ago     Up 2 ho
         <p class="text-xs text-text-muted mt-1">Saved when you leave the field. Empty prompt injects nothing.</p>
       </div>
     {/if}
+
+    <!-- Paragraph dedup (thunderkex concept, opt-in) -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-4 mt-4 border-t border-border">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <p class="font-medium">Paragraph dedup</p>
+          <span class="text-xs px-2 py-0.5 rounded font-medium {paragraphDedupEnabled ? 'bg-success/15 text-success' : 'bg-surface-3 text-text-muted'}">
+            {paragraphDedupEnabled ? 'Active' : 'Disabled'}
+          </span>
+        </div>
+        <p class="text-xs text-text-muted mt-0.5">Collapse a large paragraph that repeats inside one request (pasted file, echoed reminder) to a short marker after its first occurrence. System prompts and tool results are never rewritten. Off by default.</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <Toggle
+          checked={paragraphDedupEnabled}
+          onChange={() => handleToggleParagraphDedup(!paragraphDedupEnabled)}
+        />
+      </div>
+    </div>
 
     <!-- 8. LoopGuard hint (break request-side loops with one hint) -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-4 mt-4 border-t border-border">

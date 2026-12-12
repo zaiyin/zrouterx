@@ -287,3 +287,39 @@ func BudgetDowngradeFrom(ctx context.Context) (Decision, bool) {
 	d, ok := ctx.Value(downgradeCtxKey{}).(Decision)
 	return d, ok
 }
+
+// GroupBudget is a shared spend ceiling over a group of API keys (serenhope
+// key groups, batch 8): every key in the group draws from the same monthly
+// (or daily/weekly) pool, so the group cap refuses a key whose own budget
+// still has room once the group's pool is spent. ZRouterX groups are the
+// existing teams/billing-team assignment; this type is the enforcement
+// read the middleware makes.
+type GroupBudget struct {
+	GroupID     string
+	GroupName   string
+	LimitMicros int64
+	SpendMicros int64
+	Period      Period
+	ResetAt     time.Time
+}
+
+// GroupReader is the optional Reader extension for group budgets. A reader
+// that does not implement it simply has no group gate.
+type GroupReader interface {
+	GroupBudgetForKey(ctx context.Context, keyID string, now time.Time) (GroupBudget, bool, error)
+}
+
+// CheckGroup refuses when the key's group pool is spent. Fail-open on read
+// errors, like Check: a storage blip must not lock keys out.
+func CheckGroup(ctx context.Context, r Reader, keyID string, now time.Time) (Decision, GroupBudget) {
+	gr, ok := r.(GroupReader)
+	if !ok || keyID == "" {
+		return Decision{}, GroupBudget{}
+	}
+	gb, armed, err := gr.GroupBudgetForKey(ctx, keyID, now)
+	if err != nil || !armed || gb.LimitMicros <= 0 {
+		return Decision{}, GroupBudget{}
+	}
+	limits := Limits{LimitMicros: gb.LimitMicros, Period: gb.Period, HardCutoff: true}
+	return decide(Spend{Micros: gb.SpendMicros}, limits, gb.ResetAt), gb
+}

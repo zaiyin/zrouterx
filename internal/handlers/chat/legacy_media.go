@@ -216,3 +216,88 @@ func isLegacyMediaBlock(b map[string]any) bool {
 	_, hasFileData := b["fileData"]
 	return hasInline || hasFileData
 }
+
+// --- MIBP vision routing (batch 8): per-combo image redaction ---
+
+// inlineImageBlockTypes are the image-carrying block types across wire
+// shapes (the image subset of legacyMediaBlockTypes).
+var inlineImageBlockTypes = map[string]bool{
+	"image_url":   true,
+	"image":       true,
+	"input_image": true,
+}
+
+const inlineImagePlaceholder = "[image removed: this combo redacts inline images for text-only members]"
+
+// stripInlineImages replaces every inline image in the request — all turns,
+// including the current one — with a text placeholder. It is the opt-in
+// per-combo redaction (stripImagesForTextOnly): the operator prefers a
+// text-only member answering without the image over the request failing on
+// a member that rejects image blocks.
+func stripInlineImages(req map[string]any) bool {
+	_, arr, ok := historyArray(req)
+	if !ok {
+		return false
+	}
+	changed := false
+	for _, item := range arr {
+		if msg, ok := item.(map[string]any); ok && stripInlineImagesFromMessage(msg) {
+			changed = true
+		}
+	}
+	return changed
+}
+
+func stripInlineImagesFromMessage(msg map[string]any) bool {
+	changed := false
+	if images, ok := msg["images"].([]any); ok && len(images) > 0 {
+		delete(msg, "images")
+		changed = true
+	}
+	for _, key := range []string{"image_url", "image"} {
+		if _, ok := msg[key]; ok {
+			delete(msg, key)
+			changed = true
+		}
+	}
+	for _, key := range []string{"content", "parts"} {
+		blocks, ok := msg[key].([]any)
+		if !ok {
+			continue
+		}
+		replaced := make([]any, 0, len(blocks))
+		replacedAny := false
+		for _, b := range blocks {
+			bm, isMap := b.(map[string]any)
+			if isMap {
+				if t, _ := bm["type"].(string); inlineImageBlockTypes[t] {
+					replaced = append(replaced, map[string]any{"type": "text", "text": inlineImagePlaceholder})
+					replacedAny = true
+					continue
+				}
+			}
+			replaced = append(replaced, b)
+		}
+		if replacedAny {
+			msg[key] = replaced
+			changed = true
+		}
+	}
+	return changed
+}
+
+// stripInlineImagesBytes is stripInlineImages for a raw body.
+func stripInlineImagesBytes(body []byte) []byte {
+	var req map[string]any
+	if err := json.Unmarshal(body, &req); err != nil {
+		return body
+	}
+	if !stripInlineImages(req) {
+		return body
+	}
+	out, err := json.Marshal(req)
+	if err != nil {
+		return body
+	}
+	return out
+}

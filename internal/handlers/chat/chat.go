@@ -257,6 +257,9 @@ func (h *ChatHandler) HandleChatCompletions(w http.ResponseWriter, r *http.Reque
 		// let a text-only upstream reject the whole conversation on a block
 		// this turn does not need.
 		body = maybeStripLegacyMediaBytes(body, augmented)
+		if h.comboStripImages(reqBody.Model, augmented) {
+			body = stripInlineImagesBytes(body)
+		}
 		h.handleComboFallback(ctx, w, body, augmented, comboStrategy, reqBody.Stream, false, reqBody.Model, modelInfo.StickyLimit, injected...)
 		return
 	}
@@ -292,6 +295,30 @@ func (h *ChatHandler) HandleChatCompletions(w http.ResponseWriter, r *http.Reque
 // therefore governed by the adapter's own strategy; the combo's strategy
 // applies only when nothing was injected.
 func (h *ChatHandler) applyCapacityAdapter(comboModels []string, required map[string]bool, comboStrategy, requestedModel, keyID string) ([]string, string, []string) {
+	// MIBP vision routing: a per-combo pinned vision model outranks the
+	// global capacity-adapter pool for image-bearing requests. The pin is
+	// floated to the front (prepended when not a member) and the chain runs
+	// fallback-ordered, like an adapter injection. A pin the calling key may
+	// not dispatch is skipped, same rule as the pool.
+	if required["vision"] {
+		if pin := h.comboVisionPin(requestedModel); pin != "" {
+			if modelAllowed(h.allowedModelPatterns(keyID), h.accessCandidates(pin)...) {
+				models := make([]string, 0, len(comboModels)+1)
+				models = append(models, pin)
+				injected := []string{pin}
+				for _, m := range comboModels {
+					if m == pin {
+						injected = nil
+						continue
+					}
+					models = append(models, m)
+				}
+				log.Info("chat", "combo vision pin", "target", requestedModel, "pinned", pin)
+				return models, "fallback", injected
+			}
+			log.Info("chat", "combo vision pin skipped, model not permitted for this api key", "model", pin)
+		}
+	}
 	augmented, adapterStrategy := h.AugmentModelsWithCapacityAdapter(comboModels, required, keyID)
 	if len(augmented) == len(comboModels) {
 		return augmented, comboStrategy, nil
@@ -507,6 +534,9 @@ func (h *ChatHandler) HandleMessages(w http.ResponseWriter, r *http.Request) {
 		// this turn does not need.
 		if cleaned, changed := maybeStripLegacyMedia(workingBody, augmented); changed {
 			workingBody = cleaned
+		}
+		if h.comboStripImages(reqBody.Model, augmented) {
+			stripInlineImages(workingBody)
 		}
 		h.handleMessagesComboFallback(ctx, w, workingBody, augmented, comboStrategy, reqBody.Stream, reqBody.Model, modelInfo.StickyLimit, injected...)
 		return

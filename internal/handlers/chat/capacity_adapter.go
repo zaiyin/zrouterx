@@ -292,3 +292,36 @@ func requiredHardCaps(required map[string]bool) []string {
 	}
 	return hard
 }
+
+// comboStrategyEntry reads one combo's per-combo strategy settings, or the
+// zero entry when the combo has none.
+func (h *ChatHandler) comboStrategyEntry(comboName string) db.ComboStrategy {
+	if h == nil || h.Repo == nil {
+		return db.ComboStrategy{}
+	}
+	settings, err := h.Repo.GetSettings()
+	if err != nil || settings == nil {
+		return db.ComboStrategy{}
+	}
+	return settings.ComboStrategies[comboName]
+}
+
+// comboVisionPin returns the combo's pinned vision model, "" when unset.
+func (h *ChatHandler) comboVisionPin(comboName string) string {
+	return strings.TrimSpace(h.comboStrategyEntry(comboName).VisionModel)
+}
+
+// comboStripImages reports whether this combo redacts inline images because
+// the chain may land on a text-only member. All-vision chains keep images:
+// redaction exists to stop rejections, not to degrade a working request.
+func (h *ChatHandler) comboStripImages(comboName string, candidates []string) bool {
+	if !h.comboStrategyEntry(comboName).StripImagesForTextOnly {
+		return false
+	}
+	for _, c := range candidates {
+		if !modelSatisfiesHard(c, []string{"vision"}) {
+			return true
+		}
+	}
+	return false
+}

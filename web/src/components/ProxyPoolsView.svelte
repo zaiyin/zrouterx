@@ -205,6 +205,9 @@
     lastRotation: string
     cooldownRemainingMs: number
     dockerAvailable: boolean
+    endpoints: string[]
+    endpointMode: boolean
+    fallbackDirect: boolean
   }
   let warp = $state<WarpEgressState>({
     mode: 'none',
@@ -215,13 +218,22 @@
     lastRotation: '',
     cooldownRemainingMs: 0,
     dockerAvailable: false,
+    endpoints: [],
+    endpointMode: false,
+    fallbackDirect: false,
   })
+  // Sidecar endpoints, one per line. Synced from the server on fetch; the
+  // textarea is the edit surface, Save posts the parsed list.
+  let warpEndpointsText = $state('')
+  let warpFallbackDirect = $state(false)
   let warpBusy = $state(false)
   let warpCooldownSeconds = $derived(Math.ceil(warp.cooldownRemainingMs / 1000))
 
   async function fetchWarp() {
     try {
       warp = await api.getWarpEgress()
+      warpEndpointsText = (warp.endpoints || []).join('\n')
+      warpFallbackDirect = warp.fallbackDirect === true
     } catch (err) {
       console.error('Error fetching WARP egress status:', err)
     }
@@ -239,6 +251,25 @@
     } catch (err) {
       console.error('Error setting WARP egress mode:', err)
       notifications.error('Failed to update WARP egress mode')
+    } finally {
+      warpBusy = false
+    }
+  }
+
+  async function saveWarpEndpoints() {
+    warpBusy = true
+    try {
+      const endpoints = warpEndpointsText.split('\n').map((l) => l.trim()).filter(Boolean)
+      await api.setWarpEgressMode(warp.mode, endpoints, warpFallbackDirect)
+      notifications.success(
+        endpoints.length
+          ? `WARP sidecar mode: ${endpoints.length} endpoint(s)`
+          : 'WARP container mode (no sidecar endpoints)'
+      )
+      await fetchWarp()
+    } catch (err) {
+      console.error('Error saving WARP endpoints:', err)
+      notifications.error('Endpoints must be socks5:// or http(s):// proxy URLs (max 8)')
     } finally {
       warpBusy = false
     }
@@ -1395,6 +1426,42 @@
         Eksperimen — rotasi WARP tidak menjamin lolos blokir; VansRouter melaporkan OpenCode tetap 429
         dari semua alamat WARP yang dicoba.
       </p>
+      <p class="mt-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-text-main">
+        ⚠ Peringatan: rotasi egress untuk menghindari rate-limit per-IP adalah evasi rate-limit.
+        Bisa melanggar ketentuan provider dan membuat alamat egress — atau akun — kena ban.
+        Fitur ini mati secara default; risiko ditanggung pemakai.
+      </p>
+      <div class="mt-3">
+        <label class="text-xs font-medium text-text-main" for="warp-endpoints">
+          {t('WARP sidecar endpoints (one per line, socks5:// or http://)')}
+        </label>
+        <p class="text-xs text-text-muted">
+          {t('For Docker deployments without a docker CLI: run a WARP client beside the gateway (e.g. a warp-socks container on the router) and list its proxy URL here. Rotation switches endpoint on refusal. Empty = local container mode.')}
+        </p>
+        <textarea
+          id="warp-endpoints"
+          bind:value={warpEndpointsText}
+          rows={2}
+          placeholder="socks5://127.0.0.1:1080"
+          class="mt-1 w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs text-text-main focus:outline-none focus:border-brand-500"
+        ></textarea>
+        <div class="mt-2 flex flex-wrap items-center gap-3">
+          <label class="flex cursor-pointer items-center gap-1.5 text-xs text-text-muted select-none">
+            <input
+              type="checkbox"
+              bind:checked={warpFallbackDirect}
+              class="size-3.5 cursor-pointer accent-brand-500"
+            />
+            <span>{t('Fall back to direct when every endpoint is down')}</span>
+          </label>
+          <Button size="sm" variant="secondary" disabled={warpBusy} onclick={() => saveWarpEndpoints()}>
+            {t('Save endpoints')}
+          </Button>
+          {#if warp.endpointMode}
+            <span class="text-xs text-text-muted">{t('Sidecar mode active')}</span>
+          {/if}
+        </div>
+      </div>
     </Card>
 
     <!-- Proxy harvester daemon (serenhope port): pulls the built-in public

@@ -43,6 +43,7 @@
     onSetStrategy: (combo: Combo, strategy: string) => void
     onSetResponseTimeout: (combo: Combo, timeoutMs: number) => void
     onToggleStoredOrder: (combo: Combo, respect: boolean) => void
+    onSetVisionRouting: (combo: Combo, visionModel: string, stripImages: boolean) => void
     onOpenJudgePicker: (combo: Combo) => void
     onClearJudge: (comboName: string) => void
     onOpenRouterPicker: (combo: Combo) => void
@@ -69,6 +70,7 @@
     onSetStrategy,
     onSetResponseTimeout,
     onToggleStoredOrder,
+    onSetVisionRouting,
     onOpenJudgePicker,
     onClearJudge,
     onOpenRouterPicker,
@@ -292,6 +294,36 @@
             <span>{t('Respect stored order')}</span>
           </label>
         {/if}
+        <!-- Vision routing (MIBP): pin the model that serves image requests
+             to this combo, and optionally redact inline images when the
+             chain may land on a text-only member. Both opt-in. -->
+        <label
+          class="mt-1.5 flex items-center gap-1.5 text-[10px] text-text-muted"
+          title={t('Model that serves image-bearing requests to this combo (provider/model). Empty = capacity adapter decides.')}
+        >
+          <span class="material-symbols-outlined text-[12px]">visibility</span>
+          <span>{t('Vision model')}</span>
+          <input
+            type="text"
+            placeholder={t('Auto')}
+            aria-label={t('Pinned vision model')}
+            value={strategyInfo.visionModel || ''}
+            onchange={(e) => onSetVisionRouting(combo, e.currentTarget.value.trim(), strategyInfo.stripImagesForTextOnly === true)}
+            class="w-28 rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[10px] text-text-main focus:outline-none focus:border-brand-500"
+          />
+        </label>
+        <label
+          class="mt-1.5 flex cursor-pointer items-center gap-1.5 text-[10px] text-text-muted hover:text-text-main select-none"
+          title={t('Replace inline images with a placeholder when a text-only member may serve the request, instead of failing.')}
+        >
+          <input
+            type="checkbox"
+            checked={strategyInfo.stripImagesForTextOnly === true}
+            onchange={(e) => onSetVisionRouting(combo, strategyInfo.visionModel || '', e.currentTarget.checked)}
+            class="size-3 shrink-0 cursor-pointer accent-brand-500"
+          />
+          <span>{t('Strip images for text-only')}</span>
+        </label>
         <!-- Model response timeout: kept minimal here; the edit modal is the
              prominent home. The explanation lives in the tooltip. -->
         <label

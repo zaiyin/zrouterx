@@ -1717,6 +1717,15 @@ func (h *ChatHandler) applyTokenSavers(ctx context.Context, body []byte, claudeN
 			out = next
 		}
 	}
+	// Session paragraph dedup (thunderkex, batch 8): opt-in, default OFF.
+	// Runs before prompt injection so injected text is never deduped.
+	if h.TokenSaver.ParagraphDedupEnabled() {
+		if next, did, savedEst := tokensaver.DedupParagraphs(out); did {
+			log.Info("token_saver", "paragraph dedup collapsed repeats", "saved_est", savedEst)
+			out = next
+			savedTokens += savedEst
+		}
+	}
 	if h.TokenSaver.CavemanInputMode() {
 		if next, did := tokensaver.CompressInputMessages(out, h.TokenSaver.CavemanPreserveKeywords()); did {
 			out = next

@@ -402,13 +402,13 @@ func (h *ChatHandler) checkAllowedLists(key *models.APIKey, modelID string) erro
 	if clean, _ := thinking.ParseSuffix(bare); clean != "" {
 		bare = clean
 	}
-	combo, err := h.Repo.GetComboByName(bare)
+	combo, err := h.Repo.GetComboByNameFold(bare)
 	if err != nil {
 		log.Error("chat", "combo lookup failed, fail-closed", "error", err, "apiKeyId", key.ID)
 		return &ErrPolicyUnavailable{Message: "Policy service temporarily unavailable"}
 	}
 	if combo != nil {
-		if !models.IsComboAllowed(key, bare) {
+		if !models.IsComboAllowed(key, combo.Name) {
 			return &ErrComboNotAllowed{Combo: bare}
 		}
 		return nil

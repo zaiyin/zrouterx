@@ -39,6 +39,10 @@ export interface ComboStrategyInfo {
    * which orders the models itself.
    */
   respectStoredOrder?: boolean
+  /** Pinned vision model for image-bearing requests (MIBP vision routing). */
+  visionModel?: string
+  /** Redact inline images when the chain may land on a text-only member. */
+  stripImagesForTextOnly?: boolean
 }
 
 /**

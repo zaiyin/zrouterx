@@ -295,6 +295,23 @@
     }
   }
 
+  // Vision routing (MIBP): per-combo vision pin + image redaction, stored
+  // beside the other per-combo strategy flags.
+  async function handleSetVisionRouting(combo: Combo, visionModel: string, stripImages: boolean) {
+    const updated = { ...comboStrategies }
+    updated[combo.name] = {
+      ...(updated[combo.name] || {}),
+      visionModel,
+      stripImagesForTextOnly: stripImages,
+    }
+    try {
+      await saveComboStrategies(updated)
+      onRefresh()
+    } catch (e) {
+      console.error('Failed to update vision routing:', e)
+    }
+  }
+
   async function handleSetResponseTimeout(combo: Combo, timeoutMs: number) {
     const previous = comboStrategies
     const updated = updateFirstTokenTimeout(comboStrategies, combo.name, timeoutMs)
@@ -1002,6 +1019,7 @@
             onSetStrategy={handleSetStrategy}
             onSetResponseTimeout={handleSetResponseTimeout}
             onToggleStoredOrder={handleToggleStoredOrder}
+            onSetVisionRouting={handleSetVisionRouting}
             onOpenJudgePicker={(c) => { editingCombo = c; openModelPicker('judge') }}
             onClearJudge={clearJudge}
             onOpenRouterPicker={(c) => { editingCombo = c; openModelPicker('router') }}

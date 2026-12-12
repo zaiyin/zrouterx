@@ -486,6 +486,12 @@ Be clear about what this lane is before enabling it:
 
 If you enable it anyway: paste the `sessionKey` cookie from a logged-in claude.ai browser into the connection's API-key field, keep the toggle on, and point your client's model at `claude-web`.
 
+## WARP Egress for OpenCode Free (Opt-in)
+
+Dashboard → Proxy Pools can route OpenCode free-lane requests through Cloudflare WARP and rotate the egress when the free lane refuses it. Two shapes: a local Docker container the gateway recreates, or — for Docker deployments without a docker CLI, e.g. ZRouterX in a container on a router — operator-run WARP sidecars listed as `socks5://`/`http://` endpoints (rotation switches endpoint; run e.g. a `warp-socks` container beside the gateway and paste its proxy URL). An optional fallback sends requests direct when every endpoint is down; without it the lane fails closed.
+
+> ⚠ **Warning:** rotating egress to escape a per-IP rate limit is rate-limit evasion. It can violate the provider's terms and get the egress addresses — or the account — banned. The lane ships **off by default**, rotation does not guarantee the gate opens (OpenCode has answered 429 from every WARP address tried), and the risk is the operator's.
+
 ## Frequently Asked Questions (FAQ)
 
 <details>

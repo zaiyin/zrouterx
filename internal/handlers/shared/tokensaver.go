@@ -44,11 +44,14 @@ type TokenSaverConfig struct {
 	// text loops): a detected loop gets one "stop repeating" hint injected
 	// into the request. Off by default.
 	loopGuardHintEnabled bool
-	systemPromptEnabled     bool
-	systemPromptPrefix      string
-	systemPromptSuffix      string
-	injectionGuardEnabled   bool
-	semanticCacheEnabled    bool
+	// paragraphDedupEnabled arms session paragraph dedup (thunderkex,
+	// batch 8). Off by default.
+	paragraphDedupEnabled bool
+	systemPromptEnabled   bool
+	systemPromptPrefix    string
+	systemPromptSuffix    string
+	injectionGuardEnabled bool
+	semanticCacheEnabled  bool
 	// Providers excluded from ALL prompt injection / RTK: trial/free
 	// providers reject the inflated body outright.
 	excludedProviders       map[string]bool
@@ -259,6 +262,20 @@ func (c *TokenSaverConfig) SetLoopGuardHint(v bool) {
 	c.loopGuardHintEnabled = v
 }
 
+// ParagraphDedupEnabled reports whether session paragraph dedup is armed.
+func (c *TokenSaverConfig) ParagraphDedupEnabled() bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.paragraphDedupEnabled
+}
+
+// SetParagraphDedup toggles session paragraph dedup.
+func (c *TokenSaverConfig) SetParagraphDedup(v bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.paragraphDedupEnabled = v
+}
+
 // SystemPromptEnabled reports whether global system prompt injection is on.
 func (c *TokenSaverConfig) SystemPromptEnabled() bool {
 	c.mu.RLock()
@@ -464,6 +481,7 @@ func (c *TokenSaverConfig) UpdateFromSettings(s *db.SettingsData) {
 	c.customPromptEnabled = s.CustomPromptEnabled
 	c.customPrompt = s.CustomPrompt
 	c.loopGuardHintEnabled = s.LoopGuardHintEnabled
+	c.paragraphDedupEnabled = s.ParagraphDedupEnabled
 	c.systemPromptEnabled = s.SystemPromptEnabled
 	c.systemPromptPrefix = s.SystemPromptPrefix
 	c.systemPromptSuffix = s.SystemPromptSuffix

@@ -113,3 +113,25 @@ func TestIsKindAllowed(t *testing.T) {
 		t.Errorf("IsValidKeyServiceKind should accept llm and reject teleport")
 	}
 }
+
+// Batch 8 (MIBP 469f28d audit): ACL membership is case-insensitive, matching
+// the model allowlist, so a case-variant spelling cannot split the verdict
+// between the two gates.
+func TestKeyACLCaseInsensitive(t *testing.T) {
+	comboKey := &APIKey{AllowedCombos: `["Gretonger"]`}
+	for _, name := range []string{"Gretonger", "gretonger", "GRETONGER", "combo/gretonger"} {
+		if !IsComboAllowed(comboKey, name) {
+			t.Errorf("IsComboAllowed(%q) = false, want true", name)
+		}
+	}
+	if IsComboAllowed(comboKey, "other") {
+		t.Error("IsComboAllowed(other) = true, want false")
+	}
+	provKey := &APIKey{AllowedProviders: `["OpenCode"]`}
+	if !IsProviderAllowed(provKey, "opencode") {
+		t.Error("IsProviderAllowed(opencode) = false, want true")
+	}
+	if IsProviderAllowed(provKey, "deepseek") {
+		t.Error("IsProviderAllowed(deepseek) = true, want false")
+	}
+}

@@ -12,6 +12,7 @@ import (
 
 	json "encoding/json/v2"
 
+	"zrouterx/proxy/internal/db"
 	"zrouterx/proxy/internal/log"
 	"zrouterx/proxy/internal/warpegress"
 )
@@ -40,14 +41,19 @@ import (
 // OpenCode free. A missing repo or a settings read failure means off: a
 // failure must never arm a new egress by accident.
 func (h *ChatHandler) warpEgressEnabled() bool {
+	return h.warpSettings() != nil
+}
+
+// warpSettings returns the settings when the WARP lane is armed, else nil.
+func (h *ChatHandler) warpSettings() *db.SettingsData {
 	if h == nil || h.Repo == nil {
-		return false
+		return nil
 	}
 	settings, err := h.Repo.GetSettings()
-	if err != nil || settings == nil {
-		return false
+	if err != nil || settings == nil || !settings.OpenCodeEgressWarp() {
+		return nil
 	}
-	return settings.OpenCodeEgressWarp()
+	return settings
 }
 
 // applyWarpEgress points an OpenCode free attempt at the local WARP proxy
@@ -60,10 +66,36 @@ func (h *ChatHandler) warpEgressEnabled() bool {
 // selection, not an operator's own binding. The pool binding is cleared so
 // the pool picker never runs for this attempt.
 func (h *ChatHandler) applyWarpEgress(provider string, connData *ConnectionData) {
-	if provider != "opencode" || connData == nil || !h.warpEgressEnabled() {
+	if provider != "opencode" || connData == nil {
+		return
+	}
+	settings := h.warpSettings()
+	if settings == nil {
 		return
 	}
 	if strings.TrimSpace(connData.ConnectionProxyURL) != "" {
+		return
+	}
+	// Endpoint mode: operator-run WARP sidecars replace the local container
+	// (the only shape that works when ZRouterX itself runs in Docker).
+	// Rotation switches endpoint on refusal; health is TCP-probed with a
+	// cached verdict. No healthy endpoint + fallback-direct armed leaves
+	// the request direct; otherwise it stays strict on the first endpoint
+	// and fails closed rather than leaking the real egress.
+	if endpoints := warpegress.ValidEndpoints(settings.OpenCodeWarpEndpoints); len(endpoints) > 0 {
+		ep, ok := warpegress.RotatorFor(endpoints).Current(context.Background())
+		if !ok {
+			if settings.OpenCodeWarpFallbackDirect {
+				log.Warn("fallback", "opencode warp endpoints all unhealthy; leaving direct (fallback armed)")
+				return
+			}
+			ep = endpoints[0]
+		}
+		connData.ProxyPoolID = ""
+		connData.ConnectionProxyEnabled = true
+		connData.ConnectionProxyURL = ep
+		connData.StrictProxy = true
+		connData.ResolvedProxyPool = "WARP (sidecar)"
 		return
 	}
 	connData.ProxyPoolID = ""
@@ -94,6 +126,42 @@ func (h *ChatHandler) warpAwareOpencodeClosureError(ctx context.Context, provide
 // request through the same refused address.
 func (h *ChatHandler) warpRotationError(ctx context.Context, provider, model string, ue *upstreamError) error {
 	detail := classifyOpencodeFreeTierRefusal(provider, ue.Body)
+	// Endpoint mode rotates the sidecar instead of recreating a container.
+	if settings := h.warpSettings(); settings != nil {
+		if endpoints := warpegress.ValidEndpoints(settings.OpenCodeWarpEndpoints); len(endpoints) > 0 {
+			res := warpegress.RotatorFor(endpoints).Rotate(ctx)
+			retryAfterSec := 60
+			var message string
+			switch {
+			case res.OK:
+				retryAfterSec = 2
+				message = fmt.Sprintf("OpenCode free tier refused this WARP egress (%s); switched to the next WARP sidecar endpoint. Retry in %ds.", detail.ErrorType, retryAfterSec)
+			case res.Reused:
+				message = fmt.Sprintf("OpenCode free tier refused this WARP egress (%s); only one WARP sidecar endpoint is configured, so there is nothing to rotate to — re-register the sidecar or add another endpoint. Retry in %ds.", detail.ErrorType, retryAfterSec)
+			default:
+				message = fmt.Sprintf("OpenCode free tier refused this WARP egress (%s); no other WARP sidecar endpoint probed healthy. Retry in %ds.", detail.ErrorType, retryAfterSec)
+			}
+			log.Warn("fallback", "opencode free-tier refusal under warp sidecar; returning rotation wait",
+				"provider", provider, "model", model, "type", detail.ErrorType,
+				"rotationOk", res.OK, "reused", res.Reused, "retryAfter", retryAfterSec)
+			body, _ := json.Marshal(map[string]any{
+				"error": map[string]any{
+					"message":   message,
+					"type":      "rotation_in_progress",
+					"code":      http.StatusServiceUnavailable,
+					"errorCode": "ROTATION_IN_PROGRESS",
+				},
+			})
+			return &upstreamError{
+				StatusCode: http.StatusServiceUnavailable,
+				Body:       body,
+				Header: http.Header{
+					"Content-Type": []string{"application/json"},
+					"Retry-After":  []string{fmt.Sprint(retryAfterSec)},
+				},
+			}
+		}
+	}
 	rotation, rotErr := warpegress.Default.Rotate(ctx)
 	retryAfterSec := warpRotationRetryAfter(rotation, rotErr)
 

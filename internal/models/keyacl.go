@@ -145,6 +145,11 @@ func HasAllowedKinds(key *APIKey) bool {
 	return key != nil && strings.TrimSpace(key.AllowedKinds) != ""
 }
 
+// Membership is case-insensitive, matching the model allowlist
+// (providers.MatchAllowPattern uses EqualFold): a list written "Gretonger"
+// and a request spelled "gretonger" are the same access unit, and the two
+// gates must never disagree about it (MIBP 469f28d audit).
+//
 // IsProviderAllowed reports whether any of the candidate provider spellings
 // is on the key's allowedProviders list. A key with no list allows every
 // provider; an empty list allows none. Candidates are spellings of the same
@@ -169,7 +174,7 @@ func IsProviderAllowed(key *APIKey, candidates ...string) bool {
 			continue
 		}
 		for _, name := range allowed {
-			if name == candidate {
+			if strings.EqualFold(name, candidate) {
 				return true
 			}
 		}
@@ -194,7 +199,7 @@ func IsComboAllowed(key *APIKey, comboName string) bool {
 	}
 	name := strings.TrimSpace(strings.TrimPrefix(comboName, "combo/"))
 	for _, entry := range allowed {
-		if entry == name {
+		if strings.EqualFold(entry, name) {
 			return true
 		}
 	}

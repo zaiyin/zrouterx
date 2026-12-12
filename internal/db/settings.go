@@ -50,6 +50,18 @@ type ComboStrategy struct {
 	// on every failure path, so this flag is a no-op there.
 	RespectStoredOrder bool     `json:"respectStoredOrder,omitempty"`
 	FallbackCombos     []string `json:"fallbackCombos,omitempty"`
+	// VisionModel pins the model that serves image-bearing requests to this
+	// combo (MIBP vision routing): when the request needs vision, this
+	// "provider/model" entry is floated to the front of the chain (prepended
+	// when it is not a member). Empty = the capacity-adapter pool and the
+	// capability reorder decide, as before.
+	VisionModel string `json:"visionModel,omitempty"`
+	// StripImagesForTextOnly redacts inline images (replaced by a text
+	// placeholder) when the chain may land on a text-only member, instead of
+	// letting that member reject the whole request (MIBP 68197e4). Opt-in per
+	// combo; off keeps the historical behaviour (only legacy-turn media is
+	// stripped, and only when no candidate can serve it).
+	StripImagesForTextOnly bool `json:"stripImagesForTextOnly,omitempty"`
 }
 
 // DefaultFirstTokenGraceMs is the grace period applied after a model response
@@ -138,6 +150,23 @@ type SettingsData struct {
 	// warp egress). Anything else parses back to "none": a hand-edited
 	// settings blob must never arm a new egress by accident.
 	OpenCodeEgressMode string `json:"opencodeEgressMode,omitempty"`
+	// OpenCodeWarpEndpoints lists operator-run WARP sidecar proxies
+	// (socks5:// or http:// URLs) for the OpenCode free lane. When non-empty
+	// they replace the local Docker container: rotation switches to the next
+	// healthy endpoint instead of recreating a container, which is the only
+	// shape that works when ZRouterX itself runs in Docker (no docker CLI
+	// inside the container). Empty = the historical container lane.
+	OpenCodeWarpEndpoints []string `json:"opencodeWarpEndpoints,omitempty"`
+	// OpenCodeWarpFallbackDirect lets an OpenCode free request leave direct
+	// when every configured WARP endpoint probes unhealthy, instead of the
+	// fail-closed 503. Off by default: arming WARP usually means the real
+	// egress must not be used, so falling back to it is an explicit choice.
+	OpenCodeWarpFallbackDirect bool `json:"opencodeWarpFallbackDirect,omitempty"`
+	// ParagraphDedupEnabled arms the Token Saver session paragraph dedup
+	// (thunderkex concept): repeated paragraphs inside one request's
+	// messages collapse to their first occurrence. Off by default — it
+	// rewrites user content, so the operator opts in knowingly.
+	ParagraphDedupEnabled bool `json:"paragraphDedupEnabled,omitempty"`
 	// AntigravitySonnetZeroAutoDisable arms the n9router-style auto-off: an
 	// Antigravity account whose Claude Sonnet 4.6 quota reads 0% is
 	// deactivated (isActive=0, reason sonnet_4_6_quota_zero) so rotation

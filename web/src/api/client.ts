@@ -620,6 +620,7 @@ export interface Settings {
   customPrompt?: string
   /** Request-side loop-guard hint (port of VansRouter loopGuard). */
   loopGuardHintEnabled?: boolean
+  paragraphDedupEnabled?: boolean
   /** Auto-disable an Antigravity account whose Sonnet 4.6 quota reads 0% (port of n9router autoDisableAccountIfSonnetQuotaZero). Off by default. */
   antigravitySonnetZeroAutoDisable?: boolean
   headroomEnabled?: boolean
@@ -3625,16 +3626,19 @@ export const api = {
       lastRotation: string
       cooldownRemainingMs: number
       dockerAvailable: boolean
+      endpoints: string[]
+      endpointMode: boolean
+      fallbackDirect: boolean
     }>('/api/proxy-pools/warp'),
   rotateWarpEgress: () =>
     request<{ ok: boolean; ip?: string; reused?: boolean; retryAfterMs?: number; error?: string }>(
       '/api/proxy-pools/warp/rotate',
       { method: 'POST' }
     ),
-  setWarpEgressMode: (mode: 'none' | 'warp') =>
+  setWarpEgressMode: (mode: 'none' | 'warp', endpoints?: string[], fallbackDirect?: boolean) =>
     request<{ ok: boolean; mode: 'none' | 'warp' }>('/api/proxy-pools/warp/mode', {
       method: 'POST',
-      body: JSON.stringify({ mode }),
+      body: JSON.stringify({ mode, endpoints, fallbackDirect }),
     }),
   // N14 harvest: bulk ingest + probe, keeping the alive entries.
   // `signal` lets the panel's Cancel stop waiting: the server still

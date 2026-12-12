@@ -230,9 +230,41 @@ func applyLoopGuardHintSettings(s *SettingsData, raw map[string]any) {
 func applyOpenCodeEgressSettings(s *SettingsData, raw map[string]any) {
 	if v, ok := raw["opencodeEgressMode"].(string); ok && v == "warp" {
 		s.OpenCodeEgressMode = "warp"
-		return
+	} else {
+		s.OpenCodeEgressMode = "none"
 	}
-	s.OpenCodeEgressMode = "none"
+	// Sidecar endpoints: only well-formed socks5/http(s) proxy URLs are
+	// kept, capped so a hand-edited blob cannot arm an unbounded rotation
+	// list. Validation lives in warpegress; here the shape is checked
+	// loosely (scheme + host) to keep db free of that import cycle.
+	if list, ok := raw["opencodeWarpEndpoints"].([]any); ok {
+		for _, item := range list {
+			str, ok := item.(string)
+			if !ok || len(s.OpenCodeWarpEndpoints) >= 8 {
+				continue
+			}
+			if validWarpEndpointShape(str) {
+				s.OpenCodeWarpEndpoints = append(s.OpenCodeWarpEndpoints, str)
+			}
+		}
+	}
+	if v, ok := raw["opencodeWarpFallbackDirect"].(bool); ok {
+		s.OpenCodeWarpFallbackDirect = v
+	}
+	if v, ok := raw["paragraphDedupEnabled"].(bool); ok {
+		s.ParagraphDedupEnabled = v
+	}
+}
+
+// validWarpEndpointShape reports whether s looks like a proxy URL the WARP
+// lane can dial: socks5://, socks5h://, http:// or https:// with a host.
+func validWarpEndpointShape(s string) bool {
+	for _, scheme := range []string{"socks5://", "socks5h://", "http://", "https://"} {
+		if len(s) > len(scheme) && s[:len(scheme)] == scheme {
+			return true
+		}
+	}
+	return false
 }
 
 // applyAntigravitySonnetZeroAutoDisableSettings reads the Sonnet 4.6

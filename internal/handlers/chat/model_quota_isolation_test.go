@@ -443,3 +443,28 @@ func TestComboFallback_ModelScoped402And401_PinsComboLock(t *testing.T) {
 		t.Error("expected rateLimitedUntil to NOT be set in combo on model-scoped 401")
 	}
 }
+
+// Batch 8 (VansRouter 7edee11): credit/billing exhaustion is account-scoped
+// — it must lock the account (all its models), never just the requested
+// model and never the whole provider. The tiered-model 402 wording stays
+// model-scoped so free models on the same account keep serving.
+func TestCreditErrorAccountScoped(t *testing.T) {
+	tests := []struct {
+		name       string
+		statusCode int
+		errorText  string
+		wantScoped bool // model-scoped?
+	}{
+		{"402 credits exhausted is account-scoped", 402, "credits are exhausted", false},
+		{"402 spending limit is account-scoped", 402, "spending limit reached", false},
+		{"429 insufficient credit is account-scoped", 429, "insufficient credit balance", false},
+		{"402 tiered insufficient funds stays model-scoped", 402, "insufficient account funds for this model", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := isModelScopedError(tt.statusCode, tt.errorText, "some-model"); got != tt.wantScoped {
+				t.Errorf("isModelScopedError(%d, %q) = %v, want %v", tt.statusCode, tt.errorText, got, tt.wantScoped)
+			}
+		})
+	}
+}

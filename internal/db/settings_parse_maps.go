@@ -70,6 +70,10 @@ func applyComboStrategies(s *SettingsData, raw map[string]any) {
 			}
 			entry.FallbackCombos = combos
 		}
+		entry.VisionModel = handlerutil.GetString(vm, "visionModel")
+		if strip, ok := vm["stripImagesForTextOnly"].(bool); ok {
+			entry.StripImagesForTextOnly = strip
+		}
 		s.ComboStrategies[k] = entry
 	}
 }
