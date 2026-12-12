@@ -16,6 +16,7 @@
     apiType?: string
     stats: ProviderStats
     noAuth?: boolean
+    cnOnly?: boolean
     onClick: () => void
     onToggleAll?: (active: boolean) => void
   }
@@ -26,6 +27,7 @@
     apiType,
     stats,
     noAuth = false,
+    cnOnly = false,
     onClick,
     onToggleAll,
   }: Props = $props()
@@ -94,6 +96,11 @@
               {/if}
             {:else}
               <span class="text-text-muted">{t('No connections')}</span>
+            {/if}
+            {#if cnOnly}
+              <Badge variant="warning" size="sm">
+                <span title={t('China-domain endpoint only — no international platform. WARP/datacenter egress is usually rejected; needs a China residential proxy or a China account.')}>{t('endpoint China')}</span>
+              </Badge>
             {/if}
           </div>
         </div>

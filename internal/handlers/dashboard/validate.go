@@ -443,6 +443,12 @@ func validateProviderKey(ctx context.Context, provider string, cfg providers.Pro
 		return validateOutcome{valid: true, supported: true}
 	}
 
+	// Region choice (CN vs international endpoint) must probe the endpoint
+	// the connection will actually dial, not the registry default.
+	if regionURL, ok := providers.RegionBaseURL(provider, psd); ok {
+		cfg.BaseURL = regionURL
+	}
+
 	switch provider {
 	case "cloudflare-ai":
 		return validateCloudflareAI(ctx, cfg, apiKey, psd)

@@ -10,6 +10,7 @@
   // Credentials and the blocked-key rule are shared with credential.ts
   // (issue #154).
   import { api, type ProviderConnection } from '../../api/client'
+  import { PROVIDER_CATALOG } from '../../lib/providers'
   import {
     credentialPlaceholder,
     credentialUpdate,
@@ -119,6 +120,19 @@
   let cookieAutoRenew = $state(connection.providerSpecificData?.cookieAutoRenew !== false)
   let seededCookieAutoRenew = $state(connection.providerSpecificData?.cookieAutoRenew !== false)
 
+  // Region choice for China-based providers with an international platform.
+  // Empty = no stored choice, the registry default endpoint (mainland for
+  // these providers) — existing connections keep it until the operator
+  // picks a region here. Keys are region-bound.
+  const catalogItem = $derived(PROVIDER_CATALOG.find((p) => p.id === connection.provider))
+  const providerRegions = $derived(catalogItem?.regions || null)
+  let region = $state(
+    typeof connection.providerSpecificData?.region === 'string'
+      ? connection.providerSpecificData.region
+      : ''
+  )
+  let seededRegion = $state(region)
+
   /** On-demand probe of the typed key, for the Check button beside the field. */
   async function checkReplacementKey() {
     if (!apiKey.trim()) return
@@ -180,6 +194,9 @@
       }
       if (isGeminiWeb && cookieAutoRenew !== seededCookieAutoRenew) {
         psd.cookieAutoRenew = cookieAutoRenew
+      }
+      if (providerRegions && region !== seededRegion) {
+        psd.region = region
       }
       if (Object.keys(psd).length > 0) {
         payload.providerSpecificData = psd
@@ -288,6 +305,25 @@
           class="w-full px-2.5 py-1.5 text-xs border border-border rounded-md bg-background text-text-main focus:outline-none focus:border-primary"
         />
       </div>
+
+      {#if providerRegions}
+        <div>
+          <label class="block text-xs font-medium text-text-muted mb-1" for="edit-conn-region">{t('Region')}</label>
+          <select
+            id="edit-conn-region"
+            bind:value={region}
+            class="w-full px-2.5 py-1.5 text-xs border border-border rounded-md bg-background text-text-main focus:outline-none focus:border-primary"
+          >
+            <option value="">{t('Default (registry endpoint)')}</option>
+            {#each providerRegions as r (r.id)}
+              <option value={r.id}>{r.label}{catalogItem?.regionHosts?.[r.id] ? ` — ${catalogItem.regionHosts[r.id]}` : ''}</option>
+            {/each}
+          </select>
+          <p class="mt-1.5 text-xs text-text-muted">
+            {t('Keys are region-bound: a mainland key does not work on the international endpoint and vice versa.')}
+          </p>
+        </div>
+      {/if}
 
       {#if isClaudeProvider}
         <div class="rounded-md border border-amber-400/50 bg-amber-500/10 px-3 py-2">

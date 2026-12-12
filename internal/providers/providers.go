@@ -336,6 +336,21 @@ func DerivedModelsListURL(provider string) string {
 	return strings.TrimSuffix(base, "/chat/completions") + "/models"
 }
 
+// DerivedModelsListURLForRegion is DerivedModelsListURL against the
+// endpoint a connection actually dials: a stored CN/intl region choice
+// moves the catalogue fetch to that region's host, so importing models for
+// an international key does not probe the mainland endpoint.
+func DerivedModelsListURLForRegion(provider string, psd map[string]any) string {
+	if regionURL, ok := RegionBaseURL(strings.ToLower(provider), psd); ok {
+		base, _, _ := strings.Cut(regionURL, "?")
+		if strings.HasSuffix(base, "/chat/completions") {
+			return strings.TrimSuffix(base, "/chat/completions") + "/models"
+		}
+		return ""
+	}
+	return DerivedModelsListURL(provider)
+}
+
 // AnthropicBetaRedactThinking asks Anthropic to return thinking blocks as a
 // signature only. That is right for clients that never render thinking, but it
 // blanks the very summaries a client requested with

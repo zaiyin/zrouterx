@@ -51,6 +51,10 @@ export interface ProviderCatalogItem {
   /** Upstream registry credentialForm: which credential form the dashboard renders. */
   credentialForm?: string
   optInDisabled?: boolean
+  /** Backend flag: China-domain endpoint only, no international platform. */
+  cnOnly?: boolean
+  /** Endpoint host per region choice, for display in the connection form. */
+  regionHosts?: Record<string, string>
   /**
    * Backend capability: writeConnectionModels can enumerate this provider's
    * models (live catalogue URL, a bespoke branch, or a compatible endpoint).

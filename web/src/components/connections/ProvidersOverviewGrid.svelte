@@ -356,6 +356,7 @@
             id={p.id}
             name={p.name}
             stats={p.stats}
+            cnOnly={p.cnOnly}
             onClick={() => onSelectProvider(p.id)}
             onToggleAll={(active) => onToggleAll(p.id, active)}
           />
@@ -387,6 +388,7 @@
             id={p.id}
             name={p.name}
             stats={p.stats}
+            cnOnly={p.cnOnly}
             noAuth={p.noAuth}
             onClick={() => onSelectProvider(p.id)}
             onToggleAll={(active) => onToggleAll(p.id, active)}
@@ -419,6 +421,7 @@
             id={p.id}
             name={p.name}
             stats={p.stats}
+            cnOnly={p.cnOnly}
             onClick={() => onSelectProvider(p.id)}
             onToggleAll={(active) => onToggleAll(p.id, active)}
           />
@@ -457,6 +460,7 @@
               id={p.id}
               name={p.name}
               stats={p.stats}
+              cnOnly={p.cnOnly}
               onClick={() => onSelectProvider(p.id)}
               onToggleAll={(active) => onToggleAll(p.id, active)}
             />

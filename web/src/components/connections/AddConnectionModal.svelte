@@ -1158,13 +1158,16 @@
                     class={selectCls}
                   >
                     {#each providerRegions as r (r.id)}
-                      <option value={r.id}>{r.label}</option>
+                      <option value={r.id}>{r.label}{catalogItem?.regionHosts?.[r.id] ? ` — ${catalogItem.regionHosts[r.id]}` : ''}</option>
                     {/each}
                   </select>
                   <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-text-muted">
                     <span class="material-symbols-outlined text-[20px]">expand_more</span>
                   </div>
                 </div>
+                {#if catalogItem?.regionHosts}
+                  <p class="text-xs text-text-muted mt-1">{t('Keys are region-bound: use a key issued by the platform you select. International is the default for new connections.')}</p>
+                {/if}
               </div>
             {/if}
 

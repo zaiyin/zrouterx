@@ -1561,7 +1561,7 @@ func (h *DashboardHandler) writeConnectionModels(w http.ResponseWriter, r *http.
 	// provider page instead of only the hand-listed few.
 	listURL := providers.ModelsListURL(conn.Provider)
 	if listURL == "" {
-		listURL = providers.DerivedModelsListURL(conn.Provider)
+		listURL = providers.DerivedModelsListURLForRegion(conn.Provider, connData.ProviderSpecificData)
 	}
 	if listURL != "" {
 		token := connData.APIKey

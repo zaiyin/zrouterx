@@ -889,6 +889,19 @@ func (h *ChatHandler) getProviderConfig(provider string, connData *ConnectionDat
 		baseCfg = &cloned
 	}
 
+	// China-based providers with an international platform (bigmodel,
+	// alibaba-cn, volcengine, minimax-cn, stepfun…): a connection that
+	// stored region=intl/cn dials that region's endpoint. No stored region
+	// keeps the registry default, so existing connections never move
+	// silently — keys are region-bound. An explicit baseUrl override wins.
+	if connData != nil && connData.BaseURL == "" {
+		if regionURL, ok := providers.RegionBaseURL(provider, connData.ProviderSpecificData); ok {
+			cloned := *baseCfg
+			cloned.BaseURL = regionURL
+			baseCfg = &cloned
+		}
+	}
+
 	// A compatible node's wire format comes from the same table its lane comes
 	// from (providers.CompatibleNodeWires), so the two cannot drift apart —
 	// that drift was the "no choices in OpenAI response" bug: the lane sent

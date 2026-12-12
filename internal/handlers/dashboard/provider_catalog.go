@@ -40,6 +40,13 @@ func (h *DashboardHandler) HandleGetProviderCatalog(w http.ResponseWriter, r *ht
 		providers.ProviderMeta
 		ModelsList bool `json:"modelsList"`
 		WebLogin   bool `json:"webLogin"`
+		// CNOnly marks a China-domain provider with no international
+		// endpoint, so the dashboard can badge it before the operator
+		// wastes time on WARP/datacenter egress the platform rejects.
+		CNOnly bool `json:"cnOnly"`
+		// RegionHosts names the endpoint host per region choice so the
+		// connection form can show where traffic will go.
+		RegionHosts map[string]string `json:"regionHosts,omitempty"`
 	}
 	type section struct {
 		Key       string            `json:"key"`
@@ -66,6 +73,8 @@ func (h *DashboardHandler) HandleGetProviderCatalog(w http.ResponseWriter, r *ht
 				ProviderMeta: meta,
 				ModelsList:   canListConnectionModels(meta.ID),
 				WebLogin:     browserlogin.HasWebLoginConfig(meta.ID),
+				CNOnly:       providers.IsCNOnlyProvider(meta.ID),
+				RegionHosts:  providers.RegionHosts(meta.ID),
 			}
 		}
 		sections = append(sections, section{
