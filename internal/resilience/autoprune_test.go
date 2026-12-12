@@ -16,7 +16,8 @@ func prFixture(enabled bool, threshold int, dryRun bool) *AutoPruneTracker {
 }
 
 // TestAutoPrunePermanentCountsIncrement proves each permanent failure class
-// (401, 403-banned, 402, insufficient_quota) increments the counter.
+// (401, 403-banned, insufficient_quota) increments the counter. 402 is
+// absent on purpose: billing exhaustion is a 24h hold-out, never an evict.
 func TestAutoPrunePermanentCountsIncrement(t *testing.T) {
 	cases := []struct {
 		code int
@@ -24,7 +25,6 @@ func TestAutoPrunePermanentCountsIncrement(t *testing.T) {
 	}{
 		{401, `{"error":"invalid key"}`},
 		{403, `{"error":"key banned"}`},
-		{402, `{"error":"payment required"}`},
 		{400, `{"error":{"message":"insufficient_quota"}}`},
 	}
 	for _, tc := range cases {
@@ -129,7 +129,7 @@ func TestClassifyPermanent(t *testing.T) {
 	}{
 		{401, "", true},
 		{401, `any body`, true},
-		{402, "", true},
+		{402, "", false}, // billing hold-out, returns after top-up
 		{403, `key banned`, true},
 		{403, `account disabled`, true},
 		{403, `user deactivated`, true},

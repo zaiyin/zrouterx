@@ -118,6 +118,8 @@ func TestRetryableCooldownSec(t *testing.T) {
 		{"deepseek-web mute is not clamped to two hours", http.StatusTooManyRequests, 2 * time.Second, http.Header{"Retry-After": {"259200"}}, rateLimitedBody, "deepseek-web", 259200},
 		{"503 keeps its own backoff", http.StatusServiceUnavailable, 30 * time.Second, nil, rateLimitedBody, "", 30},
 		{"503 still reads the quota reset", http.StatusServiceUnavailable, 30 * time.Second, nil, `{"error":{"message":"Quota exceeded. Resets in 2m."}}`, "", 120},
+		{"402 billing hold-out is a day, past the generic cap", http.StatusPaymentRequired, 2 * time.Minute, nil, `{"error":{"message":"insufficient balance"}}`, "", 24 * 3600},
+		{"402 shorter named reset is honoured", http.StatusPaymentRequired, 2 * time.Minute, nil, `{"error":{"message":"Quota exceeded. Resets in 2m."}}`, "", 120},
 	}
 
 	for _, tt := range tests {

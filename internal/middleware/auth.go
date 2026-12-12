@@ -97,7 +97,7 @@ func RequireApiKey(repo *db.Repo) func(http.Handler) http.Handler {
 					Detail:    "API key expired",
 					UserAgent: r.UserAgent(),
 				})
-				handlerutil.WriteJSONError(w, http.StatusUnauthorized, "API key expired.")
+				handlerutil.WriteJSONErrorCode(w, http.StatusUnauthorized, "key_expired", "API key expired.")
 				return
 			}
 

@@ -801,7 +801,7 @@ func ForwardOpencode(w http.ResponseWriter, req *Request) error {
 		}
 
 		if req.IsStream {
-			stallReader := proxy.NewStallReaderWithContext(ctx, resp.Body, cfg.ResolveStallTimeout(proxy.ResolveDefaultStallTimeout()), "opencode-responses")
+			stallReader := proxy.NewStallReaderWithContext(ctx, resp.Body, proxy.ResolveResponsesStallTimeout(&cfg), "opencode-responses")
 			defer stallReader.Close()
 			return handleCodexStream(w, req, stallReader)
 		}
@@ -1982,7 +1982,7 @@ func ForwardOpencodeGo(w http.ResponseWriter, req *Request) error {
 		}
 
 		if req.IsStream {
-			stallReader := proxy.NewStallReaderWithContext(ctx, resp.Body, cfg.ResolveStallTimeout(proxy.ResolveDefaultStallTimeout()), "opencode-go-responses")
+			stallReader := proxy.NewStallReaderWithContext(ctx, resp.Body, proxy.ResolveResponsesStallTimeout(&cfg), "opencode-go-responses")
 			defer stallReader.Close()
 			return handleCodexStream(w, req, stallReader)
 		}

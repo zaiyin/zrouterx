@@ -117,6 +117,10 @@ func (h *DashboardHandler) HandleGetConnectionUsage(w http.ResponseWriter, r *ht
 		}
 	}
 
+	// A 429-limited account needs this fresh read to prove its quota is
+	// back; the stamp lets the release below ignore a 429 that lands
+	// while the read is in flight (decolua d70dace).
+	readStartedAt := time.Now().UTC()
 	res, ok := fetchProviderUsage(r.Context(), conn.Provider, data)
 	// Upstream force-refreshes and retries exactly once here
 	// (src/app/api/usage/[connectionId]/route.js): a stored access token can age
@@ -130,12 +134,14 @@ func (h *DashboardHandler) HandleGetConnectionUsage(w http.ResponseWriter, r *ht
 			log.Warn("usage", "forced credential refresh failed", "provider", conn.Provider, "conn", connID, "error", retry.err)
 		} else if retry.refreshed {
 			if retried, retryOK := fetchProviderUsage(r.Context(), conn.Provider, data); retryOK {
+				h.releaseRateLimitFromUsage(connID, conn.Provider, retried, readStartedAt)
 				handlerutil.WriteJSON(w, http.StatusOK, retried.toResponse())
 				return
 			}
 		}
 	}
 	if ok {
+		h.releaseRateLimitFromUsage(connID, conn.Provider, res, readStartedAt)
 		handlerutil.WriteJSON(w, http.StatusOK, res.toResponse())
 		return
 	}

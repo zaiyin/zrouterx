@@ -22,7 +22,7 @@ import (
 // a refused budget rides the request (the middleware marks it) and this
 // side reroutes the turn to the cheapest model on the same provider that
 // still fits the context window. The refusal contract does not change —
-// when nothing fits, the same generic 402 the middleware writes is the
+// when nothing fits, the generic 402 is the
 // answer, and "reject" mode never reaches this code.
 
 // cheapestModelFor picks the cheapest model on the provider that fits the
@@ -66,7 +66,7 @@ func cheapestModelFor(provider string, models []string, estimatedTokens int) (mo
 }
 
 // applyBudgetDowngrade handles a marked refusal. The reroute rewrites the
-// model in the body and flags the response header; the same generic 402 the
+// model in the body and flags the response header; the generic 402 the
 // middleware writes is the answer when no candidate fits.
 func applyBudgetDowngrade(ctx context.Context, w http.ResponseWriter, body []byte, provider, model string) ([]byte, bool) {
 	d, marked := budget.BudgetDowngradeFrom(ctx)

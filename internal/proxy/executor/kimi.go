@@ -164,7 +164,7 @@ func forwardKimiResponses(w http.ResponseWriter, req *Request, cleanModel string
 		return err
 	}
 	if req.IsStream {
-		stallReader := proxy.NewStallReaderWithContext(reqCtx(req), resp.Body, req.Config.ResolveStallTimeout(proxy.ResolveDefaultStallTimeout()), "kimi-responses")
+		stallReader := proxy.NewStallReaderWithContext(reqCtx(req), resp.Body, proxy.ResolveResponsesStallTimeout(req.Config), "kimi-responses")
 		defer stallReader.Close()
 		return handleCodexStream(w, req, stallReader)
 	}

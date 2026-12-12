@@ -490,3 +490,56 @@ func listModelLockJSONKeys(data string) []string {
 	}
 	return keys
 }
+
+// ReleaseRateLimitLocks unlocks a 429-limited connection after a usage read
+// proved its quota is available again (decolua/9router d70dace parity: a
+// reset or top-up done outside the gateway must not wait out the old lock).
+// Only a 429 or 402 lastError is released (402: the top-up landed, so the
+// billing hold-out ends early) — 401/403/5xx say something else about
+// the credential and stay parked. readStartedAt guards the race where a
+// fresh 429 landed while the usage read was in flight: an error stamped
+// after the read began is newer evidence than the read, so it wins.
+// Returns true when state was cleared.
+func (r *Repo) ReleaseRateLimitLocks(connID string, readStartedAt time.Time) (bool, error) {
+	var rawData string
+	err := r.db.QueryRow("SELECT data FROM providerConnections WHERE id = ?", connID).Scan(&rawData)
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("release rate limit locks %s: %w", connID, err)
+	}
+	var dataMap map[string]any
+	if err := json.Unmarshal([]byte(rawData), &dataMap); err != nil || dataMap == nil {
+		return false, nil
+	}
+	lastError, _ := dataMap["lastError"].(map[string]any)
+	status, _ := lastError["status"].(float64)
+	if int(status) != 429 && int(status) != 402 {
+		return false, nil
+	}
+	if ts, _ := lastError["timestamp"].(string); ts != "" {
+		if stamped, perr := time.Parse(time.RFC3339, ts); perr == nil && stamped.After(readStartedAt) {
+			return false, nil
+		}
+	}
+	dataMap["rateLimitedUntil"] = nil
+	dataMap["lastError"] = nil
+	dataMap["errorCode"] = nil
+	dataMap["status"] = "active"
+	dataMap["backoffLevel"] = 0
+	for k := range dataMap {
+		if strings.HasPrefix(k, modelLockPrefix) {
+			dataMap[k] = nil
+		}
+	}
+	encoded, err := json.Marshal(dataMap)
+	if err != nil {
+		return false, fmt.Errorf("release rate limit locks %s: %w", connID, err)
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := r.db.Exec("UPDATE providerConnections SET data = ?, updatedAt = ? WHERE id = ?", string(encoded), now, connID); err != nil {
+		return false, fmt.Errorf("release rate limit locks %s: %w", connID, err)
+	}
+	return true, nil
+}

@@ -144,16 +144,16 @@ func NewRateLimiter(window time.Duration) *RateLimiter {
 		window = time.Minute
 	}
 	return &RateLimiter{
-		windows:      make(map[string]*slidingWindow),
-		hourWindows:  make(map[string]*slidingWindow),
-		dayWindows:   make(map[string]*slidingWindow),
-		minuteTokens: make(map[string]*minuteTokenUsage),
-		tokens:       make(map[string]*tokenBucket),
-		active:       make(map[string]*int32),
-		queues:       make(map[string]*waitQueue),
-		windowTimers: make(map[string]*time.Timer),
-		window:       window,
-		maxKeys:      10000,
+		windows:       make(map[string]*slidingWindow),
+		hourWindows:   make(map[string]*slidingWindow),
+		dayWindows:    make(map[string]*slidingWindow),
+		minuteTokens:  make(map[string]*minuteTokenUsage),
+		tokens:        make(map[string]*tokenBucket),
+		active:        make(map[string]*int32),
+		queues:        make(map[string]*waitQueue),
+		windowTimers:  make(map[string]*time.Timer),
+		window:        window,
+		maxKeys:       10000,
 		maxQueueDepth: DefaultMaxQueueDepth,
 	}
 }
@@ -1015,7 +1015,7 @@ func RequireRateLimit(rl *RateLimiter, defaults Defaults, usage TokenUsageReader
 			// monthly/total. It runs after the lifetime quota for the same
 			// reason — an exhausted key must not spend a queue slot on its way
 			// to a refusal — and before TPM so an over-budget request is
-			// answered with 402 rather than a token-bucket 429 that would send
+			// answered with the budget 429 rather than a token-bucket 429 that would send
 			// the client looking at the wrong limit.
 			if budgetCheck(w, r, apiKey, limits) {
 				return
@@ -1348,7 +1348,7 @@ func queueRetryAfter(limits Limits) int {
 }
 
 // budgetCheck refuses a key that has spent its per-period budget (F-2).
-// It returns true when the request was written a 402 and the handler must
+// It returns true when the request was written a 429 and the handler must
 // stop.
 //
 // The spend read is skipped entirely for a key with no budget armed, so an
@@ -1381,7 +1381,7 @@ func budgetCheck(w http.ResponseWriter, r *http.Request, apiKey *models.APIKey, 
 		"spendMicros", d.Spend.Micros, "spendTokens", d.Spend.Tokens)
 	// Downgrade mode does not refuse here: the decision rides the request and
 	// the chat handler reroutes to the cheapest healthy model, answering the
-	// same generic 402 only when nothing fits.
+	// generic 402 only when nothing fits.
 	if budget.BreachMode() == budget.BreachModeDowngrade {
 		observ.IncRateLimitReject("budget_downgrade_"+d.Axis, apiKey.ID)
 		*r = *r.WithContext(budget.WithBudgetDowngrade(r.Context(), d))
@@ -1414,11 +1414,12 @@ func rlFromRequest(r *http.Request) *RateLimiter {
 
 // rejectBudgetExhausted answers a key that has spent its period budget.
 //
-// 402 rather than 403: the lifetime token quota is an access decision, while
-// this one is a payment-adjacent one — the request is well-formed and the key
-// is valid, it simply has no budget left to spend. Retry-After names the
-// period reset, which for a total budget is absent because waiting never
-// helps there.
+// 429 quota_exceeded (decolua/9router 8c6fb55 parity): the key is valid and
+// the request well-formed, its period allowance is simply spent, and the
+// window rolls — so the answer is the rate-limit shape clients already
+// back off on, with a code that distinguishes it from a speed cap.
+// Retry-After names the period reset, which for a total budget is absent
+// because waiting never helps there.
 func rejectBudgetExhausted(w http.ResponseWriter, d budget.Decision) {
 	if !d.ResetAt.IsZero() {
 		secs := int(time.Until(d.ResetAt).Seconds())
@@ -1430,14 +1431,14 @@ func rejectBudgetExhausted(w http.ResponseWriter, d budget.Decision) {
 	if d.Axis == "cost" {
 		w.Header().Set("X-Budget-Limit", budget.FormatMicros(d.Limits.LimitMicros))
 		w.Header().Set("X-Budget-Spent", budget.FormatMicros(d.Spend.Micros))
-		handlerutil.WriteJSONError(w, http.StatusPaymentRequired,
+		handlerutil.WriteJSONErrorCode(w, http.StatusTooManyRequests, "quota_exceeded",
 			fmt.Sprintf("Budget exhausted for this API key ($%s of $%s this %s period).",
 				budget.FormatMicros(d.Spend.Micros), budget.FormatMicros(d.Limits.LimitMicros), d.Limits.Period))
 		return
 	}
 	w.Header().Set("X-Budget-Limit", strconv.FormatInt(d.Limits.LimitTokens, 10))
 	w.Header().Set("X-Budget-Spent", strconv.FormatInt(d.Spend.Tokens, 10))
-	handlerutil.WriteJSONError(w, http.StatusPaymentRequired,
+	handlerutil.WriteJSONErrorCode(w, http.StatusTooManyRequests, "quota_exceeded",
 		fmt.Sprintf("Token budget exhausted for this API key (%d of %d this %s period).",
 			d.Spend.Tokens, d.Limits.LimitTokens, d.Limits.Period))
 }

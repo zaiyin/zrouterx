@@ -497,7 +497,10 @@ func (h *ChatHandler) handleAccountFallback(
 				}
 				// Auto-prune marking (F13): the credential failure is stamped
 				// on the connection for the sweep and the dashboard badge.
-				if ue.StatusCode == http.StatusUnauthorized || ue.StatusCode == http.StatusForbidden || ue.StatusCode == http.StatusPaymentRequired {
+				// 402 is excluded: billing exhaustion is a hold-out with a
+				// known return (24h, or a top-up), not a dead credential —
+				// marking it would park the account permanently (pro.33).
+				if ue.StatusCode == http.StatusUnauthorized || ue.StatusCode == http.StatusForbidden {
 					if err := h.Repo.MarkConnectionDisabledReason(connObj.ID,
 						fmt.Sprintf("upstream %d: %s", ue.StatusCode, strings.TrimSpace(errorText)), time.Now()); err != nil {
 						log.Warn("fallback", "mark disabled reason failed", "conn", connObj.ID, "error", err)

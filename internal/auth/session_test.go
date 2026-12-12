@@ -3,6 +3,7 @@
 package auth
 
 import (
+	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -309,5 +310,45 @@ func TestLogoutRevocationFloor(t *testing.T) {
 	SeedRevokedBefore(logoutAt.Unix() + 1)
 	if Verify(token, "test-secret") {
 		t.Error("seeded floor must keep the pre-logout token invalid after a restart")
+	}
+}
+
+// The session cookie's Secure flag follows the transport (decolua parity):
+// plain HTTP on a LAN IP:port must not set it (login would break), direct
+// TLS and a proxy reporting https must.
+func TestSessionCookieSecureFollowsTransport(t *testing.T) {
+	t.Setenv("AUTH_COOKIE_SECURE", "")
+	cases := []struct {
+		name  string
+		setup func(r *http.Request)
+		want  bool
+	}{
+		{"plain http LAN", func(r *http.Request) {}, false},
+		{"direct TLS", func(r *http.Request) { r.TLS = &tls.ConnectionState{} }, true},
+		{"forwarded https", func(r *http.Request) { r.Header.Set("x-forwarded-proto", "https") }, true},
+		{"forwarded http", func(r *http.Request) { r.Header.Set("x-forwarded-proto", "http") }, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "http://10.0.0.1:20128/api/auth/login", nil)
+			tc.setup(req)
+			rec := httptest.NewRecorder()
+			SetCookie(rec, req, "token")
+			cookies := rec.Result().Cookies()
+			if len(cookies) != 1 || cookies[0].Secure != tc.want {
+				t.Errorf("SetCookie Secure = %v, want %v", cookies, tc.want)
+			}
+			rec = httptest.NewRecorder()
+			ClearCookie(rec, req)
+			cookies = rec.Result().Cookies()
+			if len(cookies) != 1 || cookies[0].Secure != tc.want {
+				t.Errorf("ClearCookie Secure = %v, want %v", cookies, tc.want)
+			}
+		})
+	}
+	t.Setenv("AUTH_COOKIE_SECURE", "true")
+	req := httptest.NewRequest(http.MethodPost, "http://10.0.0.1:20128/api/auth/login", nil)
+	if !secureCookie(req) {
+		t.Error("AUTH_COOKIE_SECURE=true must force Secure on")
 	}
 }

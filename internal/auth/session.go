@@ -268,10 +268,17 @@ func decodeClaims(token, secret string) *SessionClaims {
 	return &claims
 }
 
-// secureCookie mirrors upstream shouldUseSecureCookie: secure when forced by
-// env, or when the request reached us over HTTPS via a reverse proxy.
+// secureCookie mirrors upstream shouldUseSecureCookie: the Secure flag
+// follows the transport. Direct TLS (r.TLS) and a reverse proxy reporting
+// X-Forwarded-Proto: https both count as HTTPS; plain HTTP on a LAN
+// IP:port must NOT set Secure or the browser drops the cookie and login
+// breaks. AUTH_COOKIE_SECURE=true forces it on for deployments that know
+// they are HTTPS-only but terminate TLS somewhere unreported.
 func secureCookie(r *http.Request) bool {
-	if strings.EqualFold(r.Header.Get("x-forwarded-proto"), "https") {
+	if r != nil && r.TLS != nil {
+		return true
+	}
+	if r != nil && strings.EqualFold(r.Header.Get("x-forwarded-proto"), "https") {
 		return true
 	}
 	return strings.EqualFold(strings.TrimSpace(os.Getenv("AUTH_COOKIE_SECURE")), "true")
@@ -290,13 +297,16 @@ func SetCookie(w http.ResponseWriter, r *http.Request, token string) {
 	})
 }
 
-// ClearCookie expires the session cookie (logout).
-func ClearCookie(w http.ResponseWriter) {
+// ClearCookie expires the session cookie (logout). It mirrors SetCookie's
+// Secure decision: a clearing cookie without Secure does not reliably
+// overwrite a Secure session cookie in every browser.
+func ClearCookie(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     CookieName,
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   secureCookie(r),
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   -1,
 	})

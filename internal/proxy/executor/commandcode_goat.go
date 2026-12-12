@@ -184,7 +184,7 @@ func forwardCommandcodeGoatResponses(w http.ResponseWriter, req *Request, cleanM
 	}
 	if req.IsStream {
 		stallReader := proxy.NewStallReaderWithContext(reqCtx(req), resp.Body,
-			req.Config.ResolveStallTimeout(proxy.ResolveDefaultStallTimeout()), "commandcode-goat-responses")
+			proxy.ResolveResponsesStallTimeout(req.Config), "commandcode-goat-responses")
 		defer func() { _ = stallReader.Close() }()
 		return handleCodexStream(w, req, stallReader)
 	}

@@ -250,7 +250,7 @@ func (h *DashboardHandler) HandleAuthLogout(w http.ResponseWriter, r *http.Reque
 			log.Warn("auth", "logout could not persist the session revocation floor", "error", err)
 		}
 	}
-	auth.ClearCookie(w)
+	auth.ClearCookie(w, r)
 	noStore(w)
 	handlerutil.WriteJSON(w, http.StatusOK, map[string]any{"success": true})
 }

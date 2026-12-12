@@ -12,8 +12,10 @@ import (
 
 // Auto-prune permanently dead connections.
 //
-// A 401 (invalid key), 403 (banned/disabled/deactivated body), 402, or
+// A 401 (invalid key), 403 (banned/disabled/deactivated body), or
 // insufficient_quota body signals a credential that cannot recover on its own —
+// 402 is deliberately absent: billing exhaustion gets a 24h hold-out and
+// returns after a top-up (giienew pro.33), so it must never evict for good.
 // unlike a 429 or 5xx, which the existing cooldown/lockout machinery handles.
 // After AUTOPRUNE_THRESHOLD consecutive permanent failures within a 1-hour
 // window, the connection is marked inactive so the rotation skips it for good.
@@ -76,13 +78,11 @@ func NewAutoPruneTracker() *AutoPruneTracker {
 
 // ClassifyPermanent reports whether an upstream error is a permanent credential
 // failure: HTTP 401; HTTP 403 only when the body says banned/disabled/
-// deactivated (403 rate-limit is transient); HTTP 402; or an
-// insufficient_quota body.
+// deactivated (403 rate-limit is transient); or an insufficient_quota body.
+// 402 is not permanent: it is the billing hold-out (see above).
 func ClassifyPermanent(statusCode int, body string) bool {
 	switch statusCode {
 	case 401:
-		return true
-	case 402:
 		return true
 	case 403:
 		lower := strings.ToLower(body)

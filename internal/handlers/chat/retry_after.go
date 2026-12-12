@@ -98,7 +98,22 @@ func comboPassRetryWait(earliest time.Duration, rateLimited bool) time.Duration 
 // account again instead of waiting out a lock it set itself. Every other
 // status keeps the quota-reset reading it has always had. maxResetCooldown
 // stops a hostile or nonsensical duration from parking an account forever.
+// billingHoldOut is the 402 cooldown: a billing-exhausted account is held
+// out for a day instead of being parked as a dead credential (giienew
+// 9router-pro pro.33). The account returns on its own when the hold-out
+// expires, or sooner when a usage read proves a top-up landed
+// (ReleaseRateLimitLocks). Retrying sooner only re-bills the same refusal.
+const billingHoldOut = 24 * time.Hour
+
 func retryableCooldownSec(statusCode int, base time.Duration, ue *upstreamError, provider string) int {
+	if statusCode == http.StatusPaymentRequired {
+		// An upstream-named reset shorter than the hold-out is honoured;
+		// anything else gets the full day, past the generic 2h cap.
+		if dur, ok := extractResetDuration(ue.Body); ok && dur < billingHoldOut {
+			return ceilSeconds(dur)
+		}
+		return ceilSeconds(billingHoldOut)
+	}
 	cooldown := base
 	if statusCode == http.StatusTooManyRequests {
 		if wait, ok := retryAfterWait(ue); ok {

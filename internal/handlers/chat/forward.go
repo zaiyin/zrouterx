@@ -155,7 +155,7 @@ func (h *ChatHandler) forwardRequest(
 		metrics = &streamMetrics{}
 	}
 	if responsesUpstream {
-		stallReader := internalproxy.NewStallReaderWithContext(ctx, resp.Body, cfg.ResolveStallTimeout(internalproxy.ResolveDefaultStallTimeout()), "responses")
+		stallReader := internalproxy.NewStallReaderWithContext(ctx, resp.Body, internalproxy.ResolveResponsesStallTimeout(cfg), "responses")
 		bodyCloser = stallReader
 		return executor.WriteResponsesAsChat(w, &executor.Request{
 			Ctx: ctx, IsStream: isStream, TranslateResp: translateResponse,

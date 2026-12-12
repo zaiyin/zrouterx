@@ -93,7 +93,7 @@ func cinfForwardResponses(w http.ResponseWriter, req *Request, cfg *providers.Pr
 	}
 	guard.MarkOK()
 	if req.IsStream {
-		stallReader := proxy.NewStallReaderWithContext(reqCtx(req), resp.Body, sendCfg.ResolveStallTimeout(proxy.ResolveDefaultStallTimeout()), "cheaperinference-responses")
+		stallReader := proxy.NewStallReaderWithContext(reqCtx(req), resp.Body, proxy.ResolveResponsesStallTimeout(sendCfg), "cheaperinference-responses")
 		return handleCodexStream(w, req, stallReader)
 	}
 	return handleCodexStream(w, req, resp.Body)

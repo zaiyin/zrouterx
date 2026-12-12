@@ -51,6 +51,34 @@ func ResolveDefaultStallTimeout() time.Duration {
 	return DefaultStallTimeout
 }
 
+// ResponsesStallTimeout is the idle budget for a Responses-API SSE stream:
+// no data for this long and the stream is declared stalled, surfacing as a
+// routable 504 (ClassifyStreamAbort) so a combo can fail over instead of
+// holding the turn (decolua/9router parity, 120s). It is deliberately
+// tighter than the 6-minute general default: Responses upstreams emit
+// keepalive/heartbeat events, so two silent minutes is a dead stream, not
+// a slow one.
+const ResponsesStallTimeout = 120 * time.Second
+
+// ResolveResponsesStallTimeout resolves the Responses stall budget for one
+// provider: the provider's own StallTimeoutMs wins, then
+// ZROUTERX_RESPONSES_STALL_TIMEOUT_MS, then the 120s default. The general
+// STREAM_STALL_TIMEOUT_MS override is honoured only when it is tighter
+// than the Responses default — an operator who raised the general budget
+// for slow chat streams did not ask to hold a dead Responses stream longer.
+func ResolveResponsesStallTimeout(cfg *providers.ProviderConfig) time.Duration {
+	if cfg != nil && cfg.StallTimeoutMs > 0 {
+		return time.Duration(cfg.StallTimeoutMs) * time.Millisecond
+	}
+	if ms, ok := envcompat.GetPositiveInt("ZROUTERX_RESPONSES_STALL_TIMEOUT_MS"); ok {
+		return time.Duration(ms) * time.Millisecond
+	}
+	if general := ResolveDefaultStallTimeout(); general < ResponsesStallTimeout {
+		return general
+	}
+	return ResponsesStallTimeout
+}
+
 // ResolveStallTimeoutForRegime resolves the stall budget for a provider's
 // free-tier regime (O-4, upstream 6a9a2addd62f). A provider's own override
 // always wins; an explicit environment override wins when it differs from

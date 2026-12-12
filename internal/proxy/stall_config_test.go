@@ -93,3 +93,35 @@ func TestStallTimeoutEnvEndToEnd(t *testing.T) {
 		t.Errorf("code = %q, want gateway_timeout", frame.Error.Code)
 	}
 }
+
+// Responses streams stall at 120s by default (decolua parity), a provider
+// override or the dedicated env wins, and a raised general budget does not
+// stretch it while a tighter one does.
+func TestResolveResponsesStallTimeout(t *testing.T) {
+	for _, v := range []string{"STREAM_STALL_TIMEOUT_MS", "ZROUTERX_STREAM_STALL_TIMEOUT_MS", "9ROUTERX_STREAM_STALL_TIMEOUT_MS", "NINEROUTER_STREAM_STALL_TIMEOUT_MS", "ZROUTERX_RESPONSES_STALL_TIMEOUT_MS"} {
+		t.Setenv(v, "")
+	}
+	if got := ResolveResponsesStallTimeout(nil); got != ResponsesStallTimeout {
+		t.Errorf("default = %v, want %v", got, ResponsesStallTimeout)
+	}
+	if got := ResolveResponsesStallTimeout(&providers.ProviderConfig{StallTimeoutMs: 5000}); got != 5*time.Second {
+		t.Errorf("provider override = %v, want 5s", got)
+	}
+	t.Setenv("ZROUTERX_RESPONSES_STALL_TIMEOUT_MS", "30000")
+	if got := ResolveResponsesStallTimeout(nil); got != 30*time.Second {
+		t.Errorf("env override = %v, want 30s", got)
+	}
+	t.Setenv("ZROUTERX_RESPONSES_STALL_TIMEOUT_MS", "")
+	t.Setenv("STREAM_STALL_TIMEOUT_MS", "900000")
+	if got := ResolveResponsesStallTimeout(nil); got != ResponsesStallTimeout {
+		t.Errorf("raised general = %v, want %v", got, ResponsesStallTimeout)
+	}
+	t.Setenv("STREAM_STALL_TIMEOUT_MS", "60000")
+	if got := ResolveResponsesStallTimeout(nil); got != time.Minute {
+		t.Errorf("tighter general = %v, want 1m", got)
+	}
+	// The stall surfaces as a routable 504.
+	if code, _ := ClassifyStreamAbort(ErrStreamStall); code != 504 {
+		t.Errorf("stall status = %d, want 504", code)
+	}
+}

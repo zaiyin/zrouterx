@@ -241,7 +241,7 @@ func FormatMicros(micros int64) string {
 func Masked(rawKey string) string { return handlerutil.MaskAPIKey(rawKey) }
 
 // Breach mode: what happens when a key's budget refuses. "reject" (default)
-// answers the generic 402 the middleware has always written; "downgrade"
+// answers 429 quota_exceeded (decolua parity); "downgrade"
 // marks the decision on the request so the chat handler reroutes to the
 // cheapest healthy model instead, and only answers 402 when nothing fits.
 const (
