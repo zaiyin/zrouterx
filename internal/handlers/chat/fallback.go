@@ -1003,6 +1003,12 @@ func (h *ChatHandler) tryForwardWithConnection(f forwardRequestParams) error {
 					)
 				}
 			}
+			// Fingerprint alignment is opt-in per connection and default
+			// OFF (claude_fingerprint.go): with the flag absent the headers
+			// above are exactly what this lane always sent.
+			if claudeFingerprintAlignEnabled(connData) {
+				applyClaudeFingerprintHeaders(providerCfg)
+			}
 		}
 	}
 

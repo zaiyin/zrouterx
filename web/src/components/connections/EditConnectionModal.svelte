@@ -27,6 +27,7 @@
     priority?: number
     apiKey?: string
     testStatus?: string
+    providerSpecificData?: Record<string, unknown>
   }
 
   type TestStatus = 'ok' | 'error' | null
@@ -100,6 +101,24 @@
 
   const isOAuth = $derived(connection.authType === 'oauth')
 
+  // Risky opt-ins (batch 9). Claude fingerprint alignment defaults OFF and
+  // only a stored true enables it. Gemini-web cookie renewal predates its
+  // flag and ships ON, so only a stored false disables it for this
+  // connection. Both carry their warning next to the toggle: enabling is
+  // the operator's decision and the operator bears the risk.
+  const isClaudeProvider = $derived(
+    connection.provider === 'claude' || connection.provider === 'anthropic'
+  )
+  const isGeminiWeb = $derived(connection.provider === 'gemini-web')
+  let claudeFingerprintAlign = $state(
+    connection.providerSpecificData?.claudeFingerprintAlign === true
+  )
+  let seededFingerprintAlign = $state(
+    connection.providerSpecificData?.claudeFingerprintAlign === true
+  )
+  let cookieAutoRenew = $state(connection.providerSpecificData?.cookieAutoRenew !== false)
+  let seededCookieAutoRenew = $state(connection.providerSpecificData?.cookieAutoRenew !== false)
+
   /** On-demand probe of the typed key, for the Check button beside the field. */
   async function checkReplacementKey() {
     if (!apiKey.trim()) return
@@ -154,6 +173,16 @@
       // recreating the un-reorderable pair the reorder endpoint repairs.
       if (priority !== seededPriority) {
         payload.priority = priority
+      }
+      const psd: Record<string, unknown> = {}
+      if (isClaudeProvider && claudeFingerprintAlign !== seededFingerprintAlign) {
+        psd.claudeFingerprintAlign = claudeFingerprintAlign
+      }
+      if (isGeminiWeb && cookieAutoRenew !== seededCookieAutoRenew) {
+        psd.cookieAutoRenew = cookieAutoRenew
+      }
+      if (Object.keys(psd).length > 0) {
+        payload.providerSpecificData = psd
       }
       const rotation = credentialUpdate(apiKey)
       if (rotation) {
@@ -259,6 +288,48 @@
           class="w-full px-2.5 py-1.5 text-xs border border-border rounded-md bg-background text-text-main focus:outline-none focus:border-primary"
         />
       </div>
+
+      {#if isClaudeProvider}
+        <div class="rounded-md border border-amber-400/50 bg-amber-500/10 px-3 py-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              bind:checked={claudeFingerprintAlign}
+              class="mt-0.5"
+            />
+            <span class="text-xs text-text-main">
+              <span class="font-semibold">{t('Align Claude OAuth fingerprint with the official client')}</span>
+              <span class="block mt-0.5 text-amber-800 dark:text-amber-300">
+                {t('WARNING: this reshapes requests to look like the official Claude Code client. If Anthropic detects it, this account can be banned. Enabling it is your decision and the risk is yours. Default: off.')}
+              </span>
+            </span>
+          </label>
+        </div>
+      {/if}
+
+      {#if isGeminiWeb}
+        <div class="rounded-md border border-amber-400/50 bg-amber-500/10 px-3 py-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              bind:checked={cookieAutoRenew}
+              class="mt-0.5"
+            />
+            <span class="text-xs text-text-main">
+              <span class="font-semibold">{t('Auto-renew the imported session cookie')}</span>
+              <span class="block mt-0.5 text-amber-800 dark:text-amber-300">
+                {t('WARNING: renewal rotates the session cookie. If the same cookie is still live in a browser, the two rotations can invalidate the session and log it out. Import from a closed Incognito window. The risk is yours.')}
+              </span>
+            </span>
+          </label>
+          {#if connection.cookieRenewStatus}
+            <p class="mt-1.5 text-xs text-text-muted">
+              {t('Last renewal')}: {connection.cookieRenewStatus.detail}
+              ({connection.cookieRenewStatus.at})
+            </p>
+          {/if}
+        </div>
+      {/if}
 
       {#if testStatus}
         <div class="text-xs {testStatus === 'ok' ? 'text-green-500' : 'text-red-500'}">

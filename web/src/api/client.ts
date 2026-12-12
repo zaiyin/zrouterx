@@ -90,6 +90,13 @@ export interface ProviderConnection {
   displayName?: string | null
   assignedModel?: string | null
   providerSpecificData?: { assignedModel?: string | null; [key: string]: unknown }
+  /** Gemini-web cookie renewal: last attempt since gateway start. */
+  cookieRenewStatus?: {
+    at: string
+    rotated: boolean
+    status: number
+    detail: string
+  } | null
 }
 
 export interface Combo {

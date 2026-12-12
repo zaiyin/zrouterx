@@ -21,6 +21,7 @@ import (
 	"zrouterx/proxy/internal/middleware"
 	"zrouterx/proxy/internal/models"
 	"zrouterx/proxy/internal/providers"
+	"zrouterx/proxy/internal/proxy/executor"
 	"zrouterx/proxy/internal/updater"
 
 	"github.com/google/uuid"
@@ -387,6 +388,9 @@ func sanitizeProviderConnection(c *models.ProviderConnection) map[string]any {
 			"githubLogin", "githubName", "githubEmail", "githubUserId", "gheUrl",
 			"username", "firstName", "lastName", "authMethod", "authKind",
 			"profileArn", "accessKeyId", "profile",
+			// Risky opt-in flags the edit modal renders (batch 9): booleans
+			// only, no credential material.
+			"claudeFingerprintAlign", "cookieAutoRenew",
 		} {
 			if v, ok := psd[f]; ok && v != nil {
 				out[f] = v
@@ -401,6 +405,14 @@ func sanitizeProviderConnection(c *models.ProviderConnection) map[string]any {
 	// the same vocabulary the request path uses, so the dashboard stops
 	// counting a credit-exhausted account as connected.
 	lastError, _ := safe["lastError"].(string)
+	// Gemini-web cookie renewal outcome (batch 9): last attempt since
+	// process start, so account info can show renewal failing instead of
+	// the account silently dropping to one model.
+	if c.Provider == "gemini-web" {
+		if st, ok := executor.GeminiWebRotationStatusFor(c.ID); ok {
+			safe["cookieRenewStatus"] = st
+		}
+	}
 	effective := providers.EffectiveStatusWithError(c.IsActive, fmt.Sprintf("%v", safe["testStatus"]), providers.HasActiveCooldown(c.Data), lastError)
 	safe["effectiveStatus"] = effective
 	safe["isEffectivelyActive"] = providers.IsEffectivelyActiveWithError(c.IsActive, fmt.Sprintf("%v", safe["testStatus"]), providers.HasActiveCooldown(c.Data), lastError)

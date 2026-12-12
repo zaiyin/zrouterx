@@ -53,7 +53,67 @@ var (
 	// renewal, so the loop knows which connections are due without asking the
 	// site.
 	geminiWebRotationDue = map[string]time.Time{}
+	// geminiWebRotationLast holds the last renewal outcome per connection,
+	// for the dashboard's account info. In-memory on purpose: it answers
+	// "is renewal working since this process started", and a restart
+	// honestly resets it rather than replaying a stale verdict. Pruned
+	// with the due map so deleted connections leave nothing behind.
+	geminiWebRotationLast = map[string]GeminiWebRotationStatus{}
 )
+
+// GeminiWebRotationStatus is the last renewal outcome for one connection.
+type GeminiWebRotationStatus struct {
+	// At is when the attempt finished (RFC3339 in JSON).
+	At time.Time `json:"at"`
+	// Rotated reports whether the site issued a new cookie.
+	Rotated bool `json:"rotated"`
+	// Status is the HTTP status the site answered, 0 when no call was made.
+	Status int `json:"status"`
+	// Detail is a short operator-facing note; never carries cookie material.
+	Detail string `json:"detail"`
+}
+
+// GeminiWebRotationStatusFor returns the last renewal outcome for a
+// connection, if the loop has attempted one since process start.
+func GeminiWebRotationStatusFor(connectionID string) (GeminiWebRotationStatus, bool) {
+	geminiWebRotationMu.Lock()
+	defer geminiWebRotationMu.Unlock()
+	st, ok := geminiWebRotationLast[connectionID]
+	return st, ok
+}
+
+func geminiWebRotationRecord(connectionID string, st GeminiWebRotationStatus) {
+	geminiWebRotationMu.Lock()
+	defer geminiWebRotationMu.Unlock()
+	geminiWebRotationLast[connectionID] = st
+}
+
+// cookieAutoRenewKey is the providerSpecificData flag for per-connection
+// renewal control. This loop predates the flag and ships ON (env
+// GEMINI_WEB_ROTATION=off is the global kill-switch): flipping the default
+// to OFF would drop every live gemini-web account back to one model within
+// minutes, so the flag is an explicit per-connection opt-OUT — only a
+// stored false disables renewal for that connection.
+//
+// WARNING (also in the dashboard edit modal and README): renewal rotates
+// the session cookie. If the same cookie is still live in a browser, the
+// two rotations invalidate each other and the session can be logged out.
+// Import the cookie from a closed Incognito window. The operator bears
+// the risk of enabling renewal on a shared session.
+const cookieAutoRenewKey = "cookieAutoRenew"
+
+// geminiWebCookieAutoRenew reports whether renewal may run for a
+// connection's stored data map. Absent flag = current behavior (on).
+func geminiWebCookieAutoRenew(raw map[string]any) bool {
+	psd, _ := raw["providerSpecificData"].(map[string]any)
+	if psd == nil {
+		return true
+	}
+	if on, ok := psd[cookieAutoRenewKey].(bool); ok {
+		return on
+	}
+	return true
+}
 
 // StartGeminiWebRotation launches the loop that renews the session cookies of
 // every Gemini Web connection.
@@ -159,6 +219,11 @@ func geminiWebRotateConnection(ctx context.Context, repo *db.Repo, conn *models.
 			return
 		}
 	}
+	if !geminiWebCookieAutoRenew(raw) {
+		// Explicit per-connection opt-out (cookieAutoRenew=false): the
+		// operator owns this session elsewhere, so leave it alone.
+		return
+	}
 	credential, _ := raw["apiKey"].(string)
 	cookie := GeminiWebCookieHeader(credential)
 	if cookie == "" || !GeminiWebHasSessionTimestamp(cookie) {
@@ -172,10 +237,20 @@ func geminiWebRotateConnection(ctx context.Context, repo *db.Repo, conn *models.
 	result := geminiWebRotate(ctx, session, cookie)
 	geminiWebRotationNote(conn.ID, result.NextInterval)
 	if !result.Rotated {
+		// Failure keeps the old cookie untouched; only the status surface
+		// changes, so account info can show renewal is not working.
+		geminiWebRotationRecord(conn.ID, GeminiWebRotationStatus{
+			At: time.Now(), Rotated: false, Status: result.Status,
+			Detail: "renewal failed; old cookie kept",
+		})
 		log.Warn("gemini-web", "the rotation renewed nothing", "conn", conn.ID, "status", result.Status)
 		return
 	}
 	if result.Cookie == cookie {
+		geminiWebRotationRecord(conn.ID, GeminiWebRotationStatus{
+			At: time.Now(), Rotated: true, Status: result.Status,
+			Detail: "renewed; cookie unchanged",
+		})
 		return
 	}
 	raw["apiKey"] = result.Cookie
@@ -192,6 +267,10 @@ func geminiWebRotateConnection(ctx context.Context, repo *db.Repo, conn *models.
 	// credential is a different session. The old one is dropped here rather
 	// than left in the map: every renewal would otherwise leave one behind.
 	geminiWebEvictSession(cookie)
+	geminiWebRotationRecord(conn.ID, GeminiWebRotationStatus{
+		At: time.Now(), Rotated: true, Status: result.Status,
+		Detail: "renewed",
+	})
 	log.Info("gemini-web", "renewed the session cookie", "conn", conn.ID, "status", result.Status)
 }
 
@@ -227,6 +306,7 @@ func geminiWebRotationForget(connectionID string) {
 	geminiWebRotationMu.Lock()
 	defer geminiWebRotationMu.Unlock()
 	delete(geminiWebRotationDue, connectionID)
+	delete(geminiWebRotationLast, connectionID)
 }
 
 // geminiWebRotationDueKeys lists the accounts the loop is keeping a schedule
