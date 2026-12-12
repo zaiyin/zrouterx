@@ -15,9 +15,9 @@ import (
 
 	json "encoding/json/v2"
 
-	"9routerx/proxy/internal/handlerutil"
-	"9routerx/proxy/internal/proxy"
-	"9routerx/proxy/internal/translator"
+	"zrouterx/proxy/internal/handlerutil"
+	"zrouterx/proxy/internal/proxy"
+	"zrouterx/proxy/internal/translator"
 )
 
 // GPT.me keyless free lane (xrouter A1). The endpoint answers anonymously:

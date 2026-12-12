@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"9routerx/proxy/internal/translator"
+	"zrouterx/proxy/internal/translator"
 )
 
 func TestResolveVeniceModel(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 
 	json "encoding/json/v2"
 
-	"9routerx/proxy/internal/translator"
+	"zrouterx/proxy/internal/translator"
 )
 
 func TestResolveGptmeModel(t *testing.T) {

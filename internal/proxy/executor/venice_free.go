@@ -19,10 +19,10 @@ import (
 
 	json "encoding/json/v2"
 
-	"9routerx/proxy/internal/handlerutil"
-	"9routerx/proxy/internal/proxy"
-	"9routerx/proxy/internal/tlsstealth"
-	"9routerx/proxy/internal/translator"
+	"zrouterx/proxy/internal/handlerutil"
+	"zrouterx/proxy/internal/proxy"
+	"zrouterx/proxy/internal/tlsstealth"
+	"zrouterx/proxy/internal/translator"
 )
 
 // Venice keyless webchat lane (XRPORT T2a). The outerface endpoint wants a
