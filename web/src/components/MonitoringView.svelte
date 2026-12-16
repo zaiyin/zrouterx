@@ -7,6 +7,7 @@
   import UsageChart from './analytics/UsageChart.svelte'
   import { api, type MonitoringResponse, type ProviderNode } from '../api/client'
   import { providerDisplayName } from '../lib/providerDisplay'
+  import { t } from '../lib/i18n.svelte'
 
   type Period = '1d' | '7d' | '30d' | '90d'
 
@@ -22,6 +23,8 @@
   let hourly = $state(false)
   let data = $state<MonitoringResponse | null>(null)
   let providerNodes = $state<ProviderNode[]>([])
+  let filterKey = $state('')
+  let filterIp = $state('')
   let loading = $state(true)
   let error = $state('')
 
@@ -30,7 +33,7 @@
     error = ''
     try {
       const [monitoring, nodes] = await Promise.all([
-        api.getMonitoring(period),
+        api.getMonitoring(period, filterKey.trim(), filterIp.trim()),
         api.getProviderNodes().catch(() => [] as ProviderNode[]),
       ])
       data = monitoring
@@ -290,5 +293,68 @@
         {/if}
       </Card>
     </div>
+
+    <!-- Token tracking: active keys, who called from where, destination -->
+    <Card title={t('Token tracking')} subtitle={t('Who spent tokens, from which IP, and where they went')}>
+      <div class="mb-4 flex flex-wrap items-center gap-2">
+        <input class="rounded-[10px] border border-border bg-surface px-3 py-1.5 text-sm text-text-main" placeholder={t('Filter by masked key')} bind:value={filterKey} />
+        <input class="rounded-[10px] border border-border bg-surface px-3 py-1.5 text-sm text-text-main" placeholder={t('Filter by client IP')} bind:value={filterIp} />
+        <Button variant="secondary" onclick={load} disabled={loading}>{t('Apply filter')}</Button>
+      </div>
+
+      <h3 class="mb-2 text-sm font-semibold text-text-main">{t('Active API keys')}</h3>
+      {#if !data.activeKeys || data.activeKeys.length === 0}
+        <p class="text-sm text-text-muted">{t('No active API keys.')}</p>
+      {:else}
+        <ul class="mb-5 divide-y divide-border-subtle">
+          {#each data.activeKeys as row (row.maskedKey)}
+            <li class="flex items-center justify-between gap-3 py-2.5">
+              <div class="min-w-0 truncate">
+                <span class="font-medium text-text-main">{row.name || row.maskedKey}</span>
+                <span class="ml-2 font-mono text-xs text-text-muted">{row.maskedKey}</span>
+                <div class="text-xs text-text-muted">
+                  {t('Last used')}: {row.lastUsedAt ? new Date(row.lastUsedAt).toLocaleString() : t('Never')}
+                  {#if row.ips.length > 0} · IP: {row.ips.join(', ')}{/if}
+                </div>
+              </div>
+              <div class="shrink-0 text-right text-sm">
+                <div class="text-text-main">{row.totalTokens.toLocaleString()} tokens</div>
+                <div class="text-xs text-text-muted">{row.requests.toLocaleString()} req</div>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
+      <h3 class="mb-2 text-sm font-semibold text-text-main">{t('Recent token usage')}</h3>
+      {#if !data.recentUsage || data.recentUsage.length === 0}
+        <p class="text-sm text-text-muted">{t('No token usage recorded in this window yet.')}</p>
+      {:else}
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-border text-xs text-text-muted">
+                <th class="py-2 pr-3 font-medium">{t('Last used')}</th>
+                <th class="py-2 pr-3 font-medium">{t('Client')}</th>
+                <th class="py-2 pr-3 font-medium">IP</th>
+                <th class="py-2 pr-3 font-medium">{t('Destination')}</th>
+                <th class="py-2 text-right font-medium">Tokens</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle">
+              {#each data.recentUsage as row, i (`${row.timestamp}-${i}`)}
+                <tr>
+                  <td class="whitespace-nowrap py-2 pr-3 text-text-muted">{new Date(row.timestamp).toLocaleString()}</td>
+                  <td class="py-2 pr-3 text-text-main">{row.clientName || row.clientKey || '—'}</td>
+                  <td class="py-2 pr-3 font-mono text-xs text-text-main">{row.clientIp || '—'}</td>
+                  <td class="py-2 pr-3 text-text-main">{providerDisplayName(row.provider, providerNodes)}/{row.model}{#if row.comboName} <span class="text-xs text-text-muted">({row.comboName})</span>{/if}</td>
+                  <td class="whitespace-nowrap py-2 text-right text-text-main">{row.promptTokens.toLocaleString()} + {row.completionTokens.toLocaleString()} = {row.totalTokens.toLocaleString()}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    </Card>
   {/if}
 </div>

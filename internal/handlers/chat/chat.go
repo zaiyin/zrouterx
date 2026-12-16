@@ -260,6 +260,9 @@ func (h *ChatHandler) HandleChatCompletions(w http.ResponseWriter, r *http.Reque
 		if h.comboStripImages(reqBody.Model, augmented) {
 			body = stripInlineImagesBytes(body)
 		}
+		if h.comboStripAudio(reqBody.Model, augmented) {
+			body = stripInlineAudioBytes(body)
+		}
 		h.handleComboFallback(ctx, w, body, augmented, comboStrategy, reqBody.Stream, false, reqBody.Model, modelInfo.StickyLimit, injected...)
 		return
 	}
@@ -300,8 +303,16 @@ func (h *ChatHandler) applyCapacityAdapter(comboModels []string, required map[st
 	// floated to the front (prepended when not a member) and the chain runs
 	// fallback-ordered, like an adapter injection. A pin the calling key may
 	// not dispatch is skipped, same rule as the pool.
-	if required["vision"] {
-		if pin := h.comboVisionPin(requestedModel); pin != "" {
+	// Audio pin first when only audio is required; an image+audio request
+	// keeps the vision pin (one pin can lead the chain).
+	pinCap, pin := "", ""
+	if required["audioInput"] && !required["vision"] {
+		pinCap, pin = "audio", h.comboAudioPin(requestedModel)
+	} else if required["vision"] {
+		pinCap, pin = "vision", h.comboVisionPin(requestedModel)
+	}
+	if pin != "" {
+		{
 			if modelAllowed(h.allowedModelPatterns(keyID), h.accessCandidates(pin)...) {
 				models := make([]string, 0, len(comboModels)+1)
 				models = append(models, pin)
@@ -313,10 +324,10 @@ func (h *ChatHandler) applyCapacityAdapter(comboModels []string, required map[st
 					}
 					models = append(models, m)
 				}
-				log.Info("chat", "combo vision pin", "target", requestedModel, "pinned", pin)
+				log.Info("chat", "combo "+pinCap+" pin", "target", requestedModel, "pinned", pin)
 				return models, "fallback", injected
 			}
-			log.Info("chat", "combo vision pin skipped, model not permitted for this api key", "model", pin)
+			log.Info("chat", "combo "+pinCap+" pin skipped, model not permitted for this api key", "model", pin)
 		}
 	}
 	augmented, adapterStrategy := h.AugmentModelsWithCapacityAdapter(comboModels, required, keyID)
@@ -537,6 +548,9 @@ func (h *ChatHandler) HandleMessages(w http.ResponseWriter, r *http.Request) {
 		}
 		if h.comboStripImages(reqBody.Model, augmented) {
 			stripInlineImages(workingBody)
+		}
+		if h.comboStripAudio(reqBody.Model, augmented) {
+			stripInlineAudio(workingBody)
 		}
 		h.handleMessagesComboFallback(ctx, w, workingBody, augmented, comboStrategy, reqBody.Stream, reqBody.Model, modelInfo.StickyLimit, injected...)
 		return

@@ -1,5 +1,23 @@
 # Changelog
 
+## [v1.5.89] - 2026-12-16
+
+### Added
+
+- **Token tracking per client and IP** — every usage ledger row now also stamps the caller's resolved IP address (trusted-proxy rules, never a raw forwarded header) and the API key label at request time, beside the provider/model/combo that actually served and the prompt/completion tokens the upstream reported. The Monitoring page gains a Token tracking card: active API keys with last use, source IPs and total tokens in the window, plus the most recent usage rows filterable by masked key and client IP. Admin dashboard only; no prompt/response content is recorded.
+
+### Added
+
+- **Combo member search** — the Edit Combo modal gains a search box beside Test Models that filters the displayed members by model id or display name, keeping original positions and the saved order untouched.
+- **Per-combo audio routing** — twin of vision routing: an `audioModel` pin on the combo card floats to the front for requests carrying input audio (`input_audio`/`audio_url` content parts, detected structurally), plus an opt-in `stripAudioForTextOnly` redaction when a member cannot take audio. Unset = previous behaviour; the pinned provider must itself support audio input.
+
+### Combo ↔ provider-model synchronisation
+
+- Deleting a custom model — one row or a whole provider's model list — now cascades into combos in the same request: members naming the deleted model are removed and vision/audio pins naming it are cleared. The delete response reports `comboSync` (combos updated, members removed, pins cleared) and names any combo left empty; an emptied combo is kept, never deleted, so the operator sees the warning instead of a silently vanishing combo.
+- Bulk-edit model renames already rewrote combo members; vision/audio pins now follow the rename too.
+- Members/pins left dangling by earlier deletes or a provider catalog update are derived as stale on `GET /api/combos` (`staleMembers`, `staleVisionModel`, `staleAudioModel`), badged amber on the combo card, and removable with the one-click "Clean stale members" button (`POST /api/combos/{id}/clean-stale`). Detection is conservative: only `prefix/model` addresses whose prefix has a known finite model list (registry/synced catalog + custom rows, minus disabled) or resolves to nothing are judged; bare names and passthrough providers are never flagged.
+- Verified with unit tests for the cascade (including the emptied-combo case), scoped cleanup, pin rename, stale detection, and the delete/clean endpoints.
+
 ## [v1.5.88] - 2026-12-12
 
 ### Added

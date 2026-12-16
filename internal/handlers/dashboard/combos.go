@@ -64,6 +64,7 @@ func (h *DashboardHandler) HandleGetCombos(w http.ResponseWriter, r *http.Reques
 		members, _ := comboModels(combo.Models)
 		combo.Families, combo.CrossFamily = models.ComboFamilies(members)
 	}
+	h.annotateStaleCombos(combos)
 	handlerutil.WriteJSON(w, http.StatusOK, combos)
 }
 

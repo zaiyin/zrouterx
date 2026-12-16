@@ -154,6 +154,9 @@ func (h *ChatHandler) HandleResponses(w http.ResponseWriter, r *http.Request) {
 		if h.comboStripImages(reqBody.Model, augmented) {
 			stripInlineImages(workingBody)
 		}
+		if h.comboStripAudio(reqBody.Model, augmented) {
+			stripInlineAudio(workingBody)
+		}
 		h.handleMessagesComboFallback(ctx, w, workingBody, augmented, comboStrategy, reqBody.Stream, reqBody.Model, modelInfo.StickyLimit, injected...)
 		return
 	}

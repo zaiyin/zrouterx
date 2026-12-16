@@ -74,6 +74,10 @@ func applyComboStrategies(s *SettingsData, raw map[string]any) {
 		if strip, ok := vm["stripImagesForTextOnly"].(bool); ok {
 			entry.StripImagesForTextOnly = strip
 		}
+		entry.AudioModel = handlerutil.GetString(vm, "audioModel")
+		if strip, ok := vm["stripAudioForTextOnly"].(bool); ok {
+			entry.StripAudioForTextOnly = strip
+		}
 		s.ComboStrategies[k] = entry
 	}
 }

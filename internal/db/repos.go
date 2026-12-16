@@ -77,6 +77,11 @@ type Repo struct {
 	// billingTeamId column uses on a schema the additive pass never reached.
 	usageComboColOnce sync.Once
 	usageComboCol     bool
+	// usageClientColsOnce/usageClientCols cache whether usageHistory carries
+	// the token-tracking columns (clientIp/clientName), same degradation as
+	// usageComboCol: stamp when present, drop when not.
+	usageClientColsOnce sync.Once
+	usageClientCols     bool
 	// combosBudgetOnce/combosBudgetCols cache whether the combos table
 	// carries the N3 spending-ceiling columns; every combos read picks its
 	// column list by the answer instead of failing on a hand-built fixture.

@@ -74,11 +74,14 @@ func (r *Repo) GetUsageDaily(dateKey string) (string, error) {
 // The variadic attribution, positional because it grew and every caller
 // passes it positionally: [0] clientKey, [1] billingTeamId, [2] comboName
 // (the N3 combo budget stamp, written only when the request walked a combo
-// and the column exists).
+// and the column exists), [3] clientIp and [4] clientName (token tracking:
+// the caller's resolved address and key label at request time).
 func (r *Repo) InsertUsageHistory(provider, model, connectionID, apiKey, endpoint string, promptTokens, completionTokens int, cost float64, status string, totalTokens int, meta string, tokensJSON string, clientKey ...string) error {
 	attributedTo := ""
 	billingTeam := ""
 	comboName := ""
+	clientIP := ""
+	clientName := ""
 	if len(clientKey) > 0 {
 		attributedTo = clientKey[0]
 	}
@@ -87,6 +90,12 @@ func (r *Repo) InsertUsageHistory(provider, model, connectionID, apiKey, endpoin
 	}
 	if len(clientKey) > 2 {
 		comboName = clientKey[2]
+	}
+	if len(clientKey) > 3 {
+		clientIP = clientKey[3]
+	}
+	if len(clientKey) > 4 {
+		clientName = clientKey[4]
 	}
 	timestamp := time.Now().UTC().Format(time.RFC3339)
 	// The optional columns assemble the statement: the probes are cached, so
@@ -104,6 +113,10 @@ func (r *Repo) InsertUsageHistory(provider, model, connectionID, apiKey, endpoin
 	if comboName != "" && r.usageComboColumnPresent() {
 		cols = append(cols, "comboName")
 		vals = append(vals, comboName)
+	}
+	if (clientIP != "" || clientName != "") && r.usageClientColumnsPresent() {
+		cols = append(cols, "clientIp", "clientName")
+		vals = append(vals, clientIP, clientName)
 	}
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(cols)), ",")
 	_, err := r.db.Exec(
@@ -160,6 +173,36 @@ func (r *Repo) usageComboColumnPresent() bool {
 		}
 	})
 	return r.usageComboCol
+}
+
+// usageClientColumnsPresent reports whether usageHistory carries the
+// token-tracking columns (clientIp/clientName), probed once per Repo.
+func (r *Repo) usageClientColumnsPresent() bool {
+	if r == nil || r.db == nil {
+		return false
+	}
+	r.usageClientColsOnce.Do(func() {
+		rows, err := r.db.QueryContext(context.Background(), `PRAGMA table_info(usageHistory)`)
+		if err != nil {
+			return
+		}
+		defer func() { _ = rows.Close() }()
+		found := 0
+		for rows.Next() {
+			var cid int
+			var name, ctype string
+			var notNull, pk int
+			var dflt sql.NullString
+			if err := rows.Scan(&cid, &name, &ctype, &notNull, &dflt, &pk); err != nil {
+				return
+			}
+			if name == "clientIp" || name == "clientName" {
+				found++
+			}
+		}
+		r.usageClientCols = found == 2
+	})
+	return r.usageClientCols
 }
 
 // ProviderUsageCounts counts each provider's ledger rows since the given

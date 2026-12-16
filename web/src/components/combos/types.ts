@@ -43,6 +43,10 @@ export interface ComboStrategyInfo {
   visionModel?: string
   /** Redact inline images when the chain may land on a text-only member. */
   stripImagesForTextOnly?: boolean
+  /** Pinned audio model for audio-bearing requests. */
+  audioModel?: string
+  /** Redact inline audio when a member cannot take audio input. */
+  stripAudioForTextOnly?: boolean
 }
 
 /**

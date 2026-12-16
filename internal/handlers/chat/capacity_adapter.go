@@ -325,3 +325,22 @@ func (h *ChatHandler) comboStripImages(comboName string, candidates []string) bo
 	}
 	return false
 }
+
+// comboAudioPin returns the combo's pinned audio model, "" when unset.
+func (h *ChatHandler) comboAudioPin(comboName string) string {
+	return strings.TrimSpace(h.comboStrategyEntry(comboName).AudioModel)
+}
+
+// comboStripAudio is comboStripImages for audio: redact only when opt-in
+// and some candidate cannot take audio input.
+func (h *ChatHandler) comboStripAudio(comboName string, candidates []string) bool {
+	if !h.comboStrategyEntry(comboName).StripAudioForTextOnly {
+		return false
+	}
+	for _, c := range candidates {
+		if !modelSatisfiesHard(c, []string{"audioInput"}) {
+			return true
+		}
+	}
+	return false
+}

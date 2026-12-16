@@ -510,6 +510,12 @@ var goOnlyColumns = [][3]string{
 	// correctly. Upstream declares neither column and ignores both.
 	{"apiKeys", "billingTeamId", "TEXT DEFAULT ''"},
 	{"usageHistory", "billingTeamId", "TEXT DEFAULT ''"},
+	// Token tracking: who called, from where. clientIp is the gateway client
+	// address resolved by the trusted-proxy rules (never a raw forwarded
+	// header), clientName the API key label at request time (snapshot, so a
+	// renamed/deleted key keeps its history readable). Admin dashboard only.
+	{"usageHistory", "clientIp", "TEXT DEFAULT ''"},
+	{"usageHistory", "clientName", "TEXT DEFAULT ''"},
 	// FASE 10.3 model visibility: the per-key hide list, a JSON array of model
 	// patterns (exact, `prefix*`, `*suffix`). "" hides nothing, which is what
 	// every key written before the feature holds. Hidden is not access control —
@@ -965,6 +971,9 @@ var deferredIndexes = []string{
 	// stamped request; without an index that is a full table scan. Deferred
 	// because lastUsedAt is a Go-only column on existing databases.
 	"CREATE INDEX IF NOT EXISTS idx_pc_last_used ON providerConnections(lastUsedAt)",
+	// Token tracking filter by caller address. Deferred: clientIp is a
+	// Go-only column on existing databases.
+	"CREATE INDEX IF NOT EXISTS idx_uh_clientip_ts ON usageHistory(clientIp, timestamp DESC)",
 }
 
 // EnsureCoreSchema creates the upstream core tables/indexes when absent,

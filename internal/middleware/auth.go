@@ -23,6 +23,10 @@ type ContextKey string
 // ApiKeyContextKey is the context key for the authenticated API key object.
 const ApiKeyContextKey ContextKey = "apiKey"
 
+// ClientIPContextKey carries the caller's resolved address (auth.LoginClientIP:
+// trusted-proxy rules, never a raw forwarded header) for token tracking.
+const ClientIPContextKey ContextKey = "clientIP"
+
 // RequireApiKey creates a middleware handler that authenticates requests using client API keys.
 // It checks the Authorization header (Bearer <key>) and the query parameter `key`.
 // Valid keys are retrieved from the SQLite database; inactive or disabled keys are rejected with 401.
@@ -125,6 +129,7 @@ func RequireApiKey(repo *db.Repo) func(http.Handler) http.Handler {
 
 			// Inject API Key info into the request context for downstream handlers/logging
 			ctx := context.WithValue(r.Context(), ApiKeyContextKey, apiKeyObj)
+			ctx = context.WithValue(ctx, ClientIPContextKey, auth.LoginClientIP(r))
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -250,4 +255,14 @@ func ExtractApiKey(r *http.Request) string {
 	}
 
 	return ""
+}
+
+// ClientIPFromContext returns the caller address stamped by RequireApiKey,
+// or "" when the request never passed it.
+func ClientIPFromContext(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	ip, _ := ctx.Value(ClientIPContextKey).(string)
+	return ip
 }

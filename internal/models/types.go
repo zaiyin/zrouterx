@@ -238,6 +238,15 @@ type Combo struct {
 	// periods) and only matters while the ceiling is armed.
 	BudgetLimitMicros int64  `json:"budgetLimitMicros,omitempty"`
 	BudgetPeriod      string `json:"budgetPeriod,omitempty"`
+	// StaleMembers is derived, never stored: members naming a model the
+	// gateway no longer knows (deleted from its provider, or the provider
+	// node itself is gone). The dashboard badges them and offers a
+	// one-click cleanup; routing still tries them until then.
+	StaleMembers []string `json:"staleMembers,omitempty"`
+	// StaleVisionModel / StaleAudioModel flag a pinned vision/audio model
+	// that no longer exists, same derivation as StaleMembers.
+	StaleVisionModel bool `json:"staleVisionModel,omitempty"`
+	StaleAudioModel  bool `json:"staleAudioModel,omitempty"`
 }
 
 // PromptInjection is one per-model or per-combo prompt injection (9Router Pro

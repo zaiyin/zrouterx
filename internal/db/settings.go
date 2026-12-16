@@ -62,6 +62,15 @@ type ComboStrategy struct {
 	// combo; off keeps the historical behaviour (only legacy-turn media is
 	// stripped, and only when no candidate can serve it).
 	StripImagesForTextOnly bool `json:"stripImagesForTextOnly,omitempty"`
+	// AudioModel pins the model that serves audio-bearing requests to this
+	// combo, the audio twin of VisionModel: floated to the front (prepended
+	// when not a member) when the request carries input audio. Empty = the
+	// capacity-adapter pool and capability reorder decide, as before. The
+	// pinned provider must itself support audio input.
+	AudioModel string `json:"audioModel,omitempty"`
+	// StripAudioForTextOnly redacts inline audio (text placeholder) when the
+	// chain may land on a member without audio input. Opt-in per combo.
+	StripAudioForTextOnly bool `json:"stripAudioForTextOnly,omitempty"`
 }
 
 // DefaultFirstTokenGraceMs is the grace period applied after a model response

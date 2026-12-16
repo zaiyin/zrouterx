@@ -221,5 +221,14 @@ func (r *Repo) RenameCustomModelReferences(ctx context.Context, renames map[stri
 	if err := tx.Commit(); err != nil {
 		return 0, 0, fmt.Errorf("rename custom model references: commit: %w", err)
 	}
+
+	// Vision/audio pins name a model by the same prefixed address; they
+	// follow the rename too, or the pin dangles exactly like a member would.
+	if _, err := r.rewriteComboPins(func(_, _, value string) (string, bool) {
+		next, ok := byOldAddr[value]
+		return next, ok
+	}); err != nil {
+		return combosUpdated, keysUpdated, err
+	}
 	return combosUpdated, keysUpdated, nil
 }

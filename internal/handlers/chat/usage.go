@@ -353,9 +353,14 @@ func (h *ChatHandler) logUsage(ctx context.Context, info *UsageLogInfo, usage *t
 	clientKey := ""
 	callerID := ""
 	billingTeamID := ""
+	clientName := ""
+	clientIP := middleware.ClientIPFromContext(ctx)
 	if caller := middleware.AuthenticatedApiKeyFromContext(ctx); caller != nil {
 		clientKey = db.LedgerMask(caller)
 		callerID = caller.ID
+		if caller.Name != nil {
+			clientName = *caller.Name
+		}
 		// N4 fair-share: the tokens this response served count toward the
 		// key's rolling share, which the account semaphore's admission reads
 		// under contention. Failures serve nothing and are not credited.
@@ -384,7 +389,7 @@ func (h *ChatHandler) logUsage(ctx context.Context, info *UsageLogInfo, usage *t
 		if repo == nil {
 			return
 		}
-		if err := repo.InsertUsageHistory(usageProvider, usageModel, usageConnID, maskAPIKey(usageAPIKey), usageEndpoint, usagePrompt, usageCompletion, cost, "success", usageTotal, metaJSON, tokensJSON, clientKey, billingTeamID, usageCombo); err != nil {
+		if err := repo.InsertUsageHistory(usageProvider, usageModel, usageConnID, maskAPIKey(usageAPIKey), usageEndpoint, usagePrompt, usageCompletion, cost, "success", usageTotal, metaJSON, tokensJSON, clientKey, billingTeamID, usageCombo, clientIP, clientName); err != nil {
 			log.Error("usage", "insert failed", "error", err)
 		}
 		// FASE 10.1 free-tier tracking: the same tokens the ledger row books are

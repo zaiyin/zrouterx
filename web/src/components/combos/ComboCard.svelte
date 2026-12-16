@@ -46,11 +46,13 @@
     onSetResponseTimeout: (combo: Combo, timeoutMs: number) => void
     onToggleStoredOrder: (combo: Combo, respect: boolean) => void
     onSetVisionRouting: (combo: Combo, visionModel: string, stripImages: boolean) => void
+    onSetAudioRouting: (combo: Combo, audioModel: string, stripAudio: boolean) => void
     onOpenJudgePicker: (combo: Combo) => void
     onClearJudge: (comboName: string) => void
     onOpenRouterPicker: (combo: Combo) => void
     onOpenPolicyModal: (combo: Combo) => void
     onCopy: (name: string, id: string) => void
+    onCleanStale?: (combo: Combo) => void
     onEdit: (combo: Combo) => void
     onDelete: (combo: Combo) => void
     onTest?: (combo: Combo) => void
@@ -74,11 +76,13 @@
     onSetResponseTimeout,
     onToggleStoredOrder,
     onSetVisionRouting,
+    onSetAudioRouting,
     onOpenJudgePicker,
     onClearJudge,
     onOpenRouterPicker,
     onOpenPolicyModal,
     onCopy,
+    onCleanStale,
     onEdit,
     onDelete,
     onTest,
@@ -89,6 +93,10 @@
   }: Props = $props()
 
   let expandedModels = $state(false)
+  let staleSet = $derived(new Set(combo.staleMembers || []))
+  let staleCount = $derived(
+    (combo.staleMembers?.length || 0) + (combo.staleVisionModel ? 1 : 0) + (combo.staleAudioModel ? 1 : 0)
+  )
   let modelsList = $derived(getComboModels(combo))
   let visibleModels = $derived(expandedModels ? modelsList : modelsList.slice(0, 3))
   let ruleCount = $derived(smartRuleCount(combo))
@@ -151,6 +159,24 @@
             {ruleCount} smart rule{ruleCount === 1 ? '' : 's'}
           </span>
         {/if}
+        {#if staleCount > 0}
+          <span class="mt-1 ml-1 inline-flex items-center gap-1.5">
+            <span
+              class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400 border border-amber-500/40"
+              title={t('Model no longer exists on its provider')}
+            >
+              <span class="material-symbols-outlined text-[11px]">warning</span>
+              {staleCount} {t('stale')}
+            </span>
+            {#if onCleanStale}
+              <button
+                type="button"
+                onclick={() => onCleanStale(combo)}
+                class="text-[11px] font-medium text-brand-500 hover:underline cursor-pointer"
+              >{t('Clean stale members')}</button>
+            {/if}
+          </span>
+        {/if}
         <div class="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
           {#if modelsList.length === 0}
             <span class="text-xs text-text-muted italic">{t('No models')}</span>
@@ -159,8 +185,8 @@
               {@const res = testData?.results?.[model]}
               {@const isModelActive = isTesting && (testData?.activeModel ? testData.activeModel === model : !res)}
               <code
-                class="inline-flex min-w-0 max-w-full items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-xs transition-colors {res ? (res.ok ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium' : 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-400 font-medium') : 'border-transparent bg-black/5 dark:bg-white/5 text-text-muted'}"
-                title={res ? (res.ok ? `Alive · ${res.latencyMs}ms` : `Dead · ${res.error || 'Failed'}`) : isModelActive ? 'Testing...' : undefined}
+                class="inline-flex min-w-0 max-w-full items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-xs transition-colors {staleSet.has(model) ? 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400 line-through' : res ? (res.ok ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium' : 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-400 font-medium') : 'border-transparent bg-black/5 dark:bg-white/5 text-text-muted'}"
+                title={staleSet.has(model) ? t('Model no longer exists on its provider') : res ? (res.ok ? `Alive · ${res.latencyMs}ms` : `Dead · ${res.error || 'Failed'}`) : isModelActive ? 'Testing...' : undefined}
               >
                 {#if isModelActive}
                   <span class="material-symbols-outlined animate-spin text-[12px] text-brand-500">progress_activity</span>
@@ -311,8 +337,9 @@
             placeholder={t('Auto')}
             aria-label={t('Pinned vision model')}
             value={strategyInfo.visionModel || ''}
+            title={combo.staleVisionModel ? t('Pinned model no longer exists') : undefined}
             onchange={(e) => onSetVisionRouting(combo, e.currentTarget.value.trim(), strategyInfo.stripImagesForTextOnly === true)}
-            class="w-28 rounded border border-border bg-surface-2 px-1.5 py-0.5 text-[10px] text-text-main focus:outline-none focus:border-brand-500"
+            class="w-28 rounded border bg-surface-2 px-1.5 py-0.5 text-[10px] text-text-main focus:outline-none focus:border-brand-500 {combo.staleVisionModel ? 'border-amber-500/60' : 'border-border'}"
           />
         </label>
         <label
@@ -326,6 +353,35 @@
             class="size-3 shrink-0 cursor-pointer accent-brand-500"
           />
           <span>{t('Strip images for text-only')}</span>
+        </label>
+        <!-- Audio routing: twin of vision routing for input_audio requests. -->
+        <label
+          class="mt-1.5 flex items-center gap-1.5 text-[10px] text-text-muted"
+          title={t('Model that serves audio-bearing requests to this combo (provider/model). Empty = capacity adapter decides. The provider must support audio input.')}
+        >
+          <span class="material-symbols-outlined text-[12px]">graphic_eq</span>
+          <span>{t('Audio model')}</span>
+          <input
+            type="text"
+            placeholder={t('Auto')}
+            aria-label={t('Pinned audio model')}
+            value={strategyInfo.audioModel || ''}
+            title={combo.staleAudioModel ? t('Pinned model no longer exists') : undefined}
+            onchange={(e) => onSetAudioRouting(combo, e.currentTarget.value.trim(), strategyInfo.stripAudioForTextOnly === true)}
+            class="w-28 rounded border bg-surface-2 px-1.5 py-0.5 text-[10px] text-text-main focus:outline-none focus:border-brand-500 {combo.staleAudioModel ? 'border-amber-500/60' : 'border-border'}"
+          />
+        </label>
+        <label
+          class="mt-1.5 flex cursor-pointer items-center gap-1.5 text-[10px] text-text-muted hover:text-text-main select-none"
+          title={t('Replace inline audio with a placeholder when a text-only member may serve the request, instead of failing.')}
+        >
+          <input
+            type="checkbox"
+            checked={strategyInfo.stripAudioForTextOnly === true}
+            onchange={(e) => onSetAudioRouting(combo, strategyInfo.audioModel || '', e.currentTarget.checked)}
+            class="size-3 shrink-0 cursor-pointer accent-brand-500"
+          />
+          <span>{t('Strip audio for text-only')}</span>
         </label>
         <!-- Model response timeout: kept minimal here; the edit modal is the
              prominent home. The explanation lives in the tooltip. -->

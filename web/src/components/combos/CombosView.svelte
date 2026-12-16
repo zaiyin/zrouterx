@@ -313,6 +313,33 @@
     }
   }
 
+  async function handleSetAudioRouting(combo: Combo, audioModel: string, stripAudio: boolean) {
+    const updated = { ...comboStrategies }
+    updated[combo.name] = {
+      ...(updated[combo.name] || {}),
+      audioModel,
+      stripAudioForTextOnly: stripAudio,
+    }
+    try {
+      await saveComboStrategies(updated)
+      onRefresh()
+    } catch (e) {
+      console.error('Failed to update audio routing:', e)
+    }
+  }
+
+  // Stale members: models deleted from their provider but still stored in
+  // the combo. The server derives them on the combo list; this removes
+  // them (and stale vision/audio pins) in one click.
+  async function handleCleanStale(combo: Combo) {
+    try {
+      await api.cleanStaleCombo(combo.id)
+      onRefresh()
+    } catch (e) {
+      console.error('Failed to clean stale combo members:', e)
+    }
+  }
+
   async function handleSetResponseTimeout(combo: Combo, timeoutMs: number) {
     const previous = comboStrategies
     const updated = updateFirstTokenTimeout(comboStrategies, combo.name, timeoutMs)
@@ -1022,11 +1049,13 @@
             onSetResponseTimeout={handleSetResponseTimeout}
             onToggleStoredOrder={handleToggleStoredOrder}
             onSetVisionRouting={handleSetVisionRouting}
+            onSetAudioRouting={handleSetAudioRouting}
             onOpenJudgePicker={(c) => { editingCombo = c; openModelPicker('judge') }}
             onClearJudge={clearJudge}
             onOpenRouterPicker={(c) => { editingCombo = c; openModelPicker('router') }}
             onOpenPolicyModal={(c) => (policyCombo = c)}
             onCopy={copyName}
+            onCleanStale={handleCleanStale}
             onEdit={openEditModal}
             onDelete={(c) => (confirmState = { name: c.name, ids: [c.id] })}
             onTest={handleTestCombo}

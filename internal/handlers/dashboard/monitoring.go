@@ -73,14 +73,30 @@ type MonitoringKey struct {
 // MonitoringResponse is the whole Monitoring page payload. Every number
 // comes from the live ledger, the live tables, or the live host; an empty
 // window reads as zeros and empty lists, never as a fabricated default.
+// MonitoringActiveKey is one active gateway API key with its token-tracking
+// footprint in the window: last use, the IPs it called from, total tokens.
+// MaskedKey is the ledger shape; the secret itself never leaves the server.
+type MonitoringActiveKey struct {
+	Name        string   `json:"name"`
+	MaskedKey   string   `json:"maskedKey"`
+	LastUsedAt  string   `json:"lastUsedAt"`
+	UsedCount   int      `json:"usedCount"`
+	Requests    int      `json:"requests"`
+	TotalTokens int64    `json:"totalTokens"`
+	IPs         []string `json:"ips"`
+}
+
 type MonitoringResponse struct {
-	Period       string               `json:"period"`
-	Counts       db.MonitoringCounts  `json:"counts"`
-	Server       MonitoringServer     `json:"server"`
-	TopProviders []MonitoringProvider `json:"topProviders"`
-	TopModels    []MonitoringModel    `json:"topModels"`
-	Fastest      []MonitoringFastest  `json:"fastestProviders"`
-	TopKeys      []MonitoringKey      `json:"topKeys"`
+	Period       string                  `json:"period"`
+	Counts       db.MonitoringCounts     `json:"counts"`
+	Server       MonitoringServer        `json:"server"`
+	TopProviders []MonitoringProvider    `json:"topProviders"`
+	TopModels    []MonitoringModel       `json:"topModels"`
+	Fastest      []MonitoringFastest     `json:"fastestProviders"`
+	TopKeys      []MonitoringKey         `json:"topKeys"`
+	ActiveKeys   []MonitoringActiveKey   `json:"activeKeys"`
+	ClientUsage  []db.ClientUsageSummary `json:"clientUsage"`
+	RecentUsage  []db.RecentClientUsage  `json:"recentUsage"`
 }
 
 // HandleMonitoring serves GET /api/monitoring?period=30d for the Monitoring
@@ -98,12 +114,15 @@ func (h *DashboardHandler) HandleMonitoring(w http.ResponseWriter, r *http.Reque
 		perfRows     []db.RequestDetailPerfRow
 		topKeys      []db.TopClientKey
 		apiKeys      []*models.APIKey
+		clientUsage  []db.ClientUsageSummary
+		recentUsage  []db.RecentClientUsage
 	)
 	var (
 		countsErr, providerErr, modelErr, perfErr, keysErr, apiKeysErr error
+		clientUsageErr, recentUsageErr                                 error
 	)
 	var wg sync.WaitGroup
-	wg.Add(6)
+	wg.Add(8)
 	go func() { defer wg.Done(); counts, countsErr = h.Repo.GetMonitoringCounts() }()
 	go func() {
 		defer wg.Done()
@@ -116,9 +135,15 @@ func (h *DashboardHandler) HandleMonitoring(w http.ResponseWriter, r *http.Reque
 	go func() { defer wg.Done(); perfRows, perfErr = h.Repo.GetRequestDetailPerf() }()
 	go func() { defer wg.Done(); topKeys, keysErr = h.Repo.GetTopClientKeys(since, 5) }()
 	go func() { defer wg.Done(); apiKeys, apiKeysErr = h.Repo.GetApiKeys() }()
+	go func() { defer wg.Done(); clientUsage, clientUsageErr = h.Repo.GetClientUsageSummary(since, 50) }()
+	go func() {
+		defer wg.Done()
+		recentUsage, recentUsageErr = h.Repo.GetRecentClientUsage(since,
+			r.URL.Query().Get("clientKey"), r.URL.Query().Get("clientIp"), 50)
+	}()
 	wg.Wait()
 
-	for _, err := range []error{countsErr, providerErr, modelErr, perfErr, keysErr, apiKeysErr} {
+	for _, err := range []error{countsErr, providerErr, modelErr, perfErr, keysErr, apiKeysErr, clientUsageErr, recentUsageErr} {
 		if err != nil {
 			handlerutil.WriteJSONError(w, http.StatusInternalServerError, err.Error())
 			return
@@ -133,6 +158,9 @@ func (h *DashboardHandler) HandleMonitoring(w http.ResponseWriter, r *http.Reque
 		TopModels:    topModels(modelRows, 5),
 		Fastest:      fastestProviders(perfRows, 5),
 		TopKeys:      topKeysNamed(topKeys, apiKeys),
+		ActiveKeys:   activeKeysTracked(apiKeys, clientUsage),
+		ClientUsage:  clientUsage,
+		RecentUsage:  recentUsage,
 	}
 	handlerutil.WriteJSON(w, http.StatusOK, resp)
 }
@@ -243,5 +271,45 @@ func topKeysNamed(rows []db.TopClientKey, keys []*models.APIKey) []MonitoringKey
 			Tokens:    row.Tokens,
 		})
 	}
+	return out
+}
+
+// activeKeysTracked lists every active key with its window footprint from
+// the client-usage summary (matched by ledger mask). A key with no usage in
+// the window still lists, with zero tokens and no IPs: "active but unused"
+// is exactly what the operator is looking for.
+func activeKeysTracked(keys []*models.APIKey, usage []db.ClientUsageSummary) []MonitoringActiveKey {
+	byMask := make(map[string][]db.ClientUsageSummary)
+	for _, u := range usage {
+		byMask[u.ClientKey] = append(byMask[u.ClientKey], u)
+	}
+	out := []MonitoringActiveKey{}
+	for _, k := range keys {
+		if k.IsActive != 1 {
+			continue
+		}
+		row := MonitoringActiveKey{MaskedKey: db.LedgerMask(k), IPs: []string{}}
+		if k.Name != nil {
+			row.Name = *k.Name
+		}
+		if k.LastUsedAt != nil {
+			row.LastUsedAt = *k.LastUsedAt
+		}
+		if k.UsedCount != nil {
+			row.UsedCount = *k.UsedCount
+		}
+		for _, u := range byMask[row.MaskedKey] {
+			row.Requests += u.Requests
+			row.TotalTokens += u.TotalTokens
+			if u.ClientIP != "" {
+				row.IPs = append(row.IPs, u.ClientIP)
+			}
+			if u.LastUsedAt > row.LastUsedAt {
+				row.LastUsedAt = u.LastUsedAt
+			}
+		}
+		out = append(out, row)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].TotalTokens > out[j].TotalTokens })
 	return out
 }

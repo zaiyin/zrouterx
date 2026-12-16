@@ -166,19 +166,39 @@ func (h *DashboardHandler) HandleDeleteCustomModel(w http.ResponseWriter, r *htt
 		return
 	}
 
+	// Read the row before deleting: its spellings are what combo members
+	// store, and after the delete there is nothing left to derive them from.
+	raw, _, _ := h.Repo.GetKV("customModels", key)
+	addrs := h.customModelAddresses(key, raw)
+
 	if err := h.Repo.DeleteKV("customModels", key); err != nil {
 		handlerutil.WriteJSONError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	// Cascade: manual combo members and vision/audio pins naming the deleted
+	// model are pruned in the same request, so no combo keeps routing to a
+	// model that no longer exists. Best-effort and reported, like the smart
+	// reconcile below — the delete itself already landed.
+	prune, pruneErr := h.cascadeDeletedModels(r.Context(), addrs)
 	// The model is gone, so every combo a rule put it into must drop it. This
 	// runs after the delete is answered: the operator's write already
 	// succeeded, and a membership update must never turn it into a retry.
 	h.reconcileSmartCombosBestEffort(r.Context(), "model deleted")
 
-	handlerutil.WriteJSON(w, http.StatusOK, map[string]any{
+	resp := map[string]any{
 		"status": "ok",
 		"key":    key,
-	})
+		"comboSync": map[string]any{
+			"combosUpdated":  prune.CombosUpdated,
+			"membersRemoved": prune.MembersRemoved,
+			"pinsCleared":    prune.PinsCleared,
+			"emptiedCombos":  prune.EmptiedCombos,
+		},
+	}
+	if pruneErr != nil {
+		resp["comboSyncError"] = pruneErr.Error()
+	}
+	handlerutil.WriteJSON(w, http.StatusOK, resp)
 }
 
 // HandleDeleteProviderModels handles DELETE /api/providers/{id}/models.
@@ -207,10 +227,12 @@ func (h *DashboardHandler) HandleDeleteProviderModels(w http.ResponseWriter, r *
 	}
 
 	removedModels := make([]string, 0, len(kv))
+	var removedAddrs []string
 	for key, value := range kv {
 		if !customModelBelongsToProvider(key, value, provider) {
 			continue
 		}
+		removedAddrs = append(removedAddrs, h.customModelAddresses(key, value)...)
 		if err := h.Repo.DeleteKV("customModels", key); err != nil {
 			handlerutil.WriteJSONError(w, http.StatusInternalServerError, err.Error())
 			return
@@ -239,17 +261,32 @@ func (h *DashboardHandler) HandleDeleteProviderModels(w http.ResponseWriter, r *
 
 	sort.Strings(removedModels)
 	sort.Strings(removedAliases)
+	// Cascade the bulk delete into combos too: members/pins naming any of
+	// the removed models (or a removed alias) are pruned, and combos left
+	// empty are named in the response instead of silently routing nowhere.
+	removedAddrs = append(removedAddrs, removedAliases...)
+	prune, pruneErr := h.cascadeDeletedModels(r.Context(), removedAddrs)
 	// A whole node's models just stopped existing, so every combo a rule put
 	// them into must drop them. Same best-effort rule as the single delete: the
 	// operator's write is already answered.
 	h.reconcileSmartCombosBestEffort(r.Context(), "provider models deleted")
-	handlerutil.WriteJSON(w, http.StatusOK, map[string]any{
+	resp := map[string]any{
 		"status":         "ok",
 		"provider":       provider,
 		"removedModels":  removedModels,
 		"removedAliases": removedAliases,
 		"count":          len(removedModels) + len(removedAliases),
-	})
+		"comboSync": map[string]any{
+			"combosUpdated":  prune.CombosUpdated,
+			"membersRemoved": prune.MembersRemoved,
+			"pinsCleared":    prune.PinsCleared,
+			"emptiedCombos":  prune.EmptiedCombos,
+		},
+	}
+	if pruneErr != nil {
+		resp["comboSyncError"] = pruneErr.Error()
+	}
+	handlerutil.WriteJSON(w, http.StatusOK, resp)
 }
 
 // customModelBelongsToProvider decides whether one kv customModels row belongs to

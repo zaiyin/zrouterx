@@ -111,6 +111,11 @@ export interface Combo {
   matchRules?: string
   /** Derived server-side: the members the rules currently own. */
   autoMembers?: string[]
+  /** Derived server-side: members naming a model that no longer exists. */
+  staleMembers?: string[]
+  /** Derived server-side: the pinned vision/audio model no longer exists. */
+  staleVisionModel?: boolean
+  staleAudioModel?: boolean
   /** N3 spending ceiling in USD micros; absent/0 = unbounded. */
   budgetLimitMicros?: number
   /** Budget window the ceiling is measured over. */
@@ -1328,6 +1333,39 @@ export interface MonitoringKeyRow {
   requests: number
   tokens: number
 }
+export interface MonitoringActiveKeyRow {
+  name: string
+  maskedKey: string
+  lastUsedAt: string
+  usedCount: number
+  requests: number
+  totalTokens: number
+  ips: string[]
+}
+export interface ClientUsageSummaryRow {
+  clientKey: string
+  clientName: string
+  clientIp: string
+  requests: number
+  promptTokens: number
+  completionTokens: number
+  totalTokens: number
+  lastUsedAt: string
+}
+export interface RecentClientUsageRow {
+  timestamp: string
+  clientKey: string
+  clientName: string
+  clientIp: string
+  provider: string
+  model: string
+  comboName: string
+  endpoint: string
+  promptTokens: number
+  completionTokens: number
+  totalTokens: number
+  status: string
+}
 export interface MonitoringResponse {
   period: string
   counts: MonitoringCounts
@@ -1336,6 +1374,9 @@ export interface MonitoringResponse {
   topModels: MonitoringModelRow[]
   fastestProviders: MonitoringFastestRow[]
   topKeys: MonitoringKeyRow[]
+  activeKeys: MonitoringActiveKeyRow[]
+  clientUsage: ClientUsageSummaryRow[]
+  recentUsage: RecentClientUsageRow[]
 }
 
 // Admin menu (9Router Pro Priorities 5 + 14 port).
@@ -2415,6 +2456,12 @@ export const api = {
     request<{ success: boolean }>(`/api/combos/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
+  /** Remove stale members + stale vision/audio pins from one combo. */
+  cleanStaleCombo: (id: string) =>
+    request<{ status: string; combo: string; removedMembers: number; pinsCleared: number; emptied: boolean }>(
+      `/api/combos/${encodeURIComponent(id)}/clean-stale`,
+      { method: 'POST' },
+    ),
   // Prompt Injection per model/combo (9Router Pro Priority 3).
   getPromptInjections: async () => {
     const res = await request<{ injections: PromptInjection[] }>('/api/prompt-injections')
@@ -3314,8 +3361,10 @@ export const api = {
   /** Details-section dashboard payload: heatmap days, lifetime cards, node health. */
   getUsageDashboard: () => request<UsageDashboardResponse>('/api/usage/dashboard'),
   /** Monitoring Dashboard payload: counts, server specs, rankings for a window. */
-  getMonitoring: (period = '30d') =>
-    request<MonitoringResponse>(`/api/monitoring?period=${encodeURIComponent(period)}`),
+  getMonitoring: (period = '30d', clientKey = '', clientIp = '') =>
+    request<MonitoringResponse>(
+      `/api/monitoring?period=${encodeURIComponent(period)}&clientKey=${encodeURIComponent(clientKey)}&clientIp=${encodeURIComponent(clientIp)}`
+    ),
 
   // Admin menu (9Router Pro Priorities 5 + 14 port): spam/abuse ranking and
   // IP blocklist, login lockouts, session revoke.

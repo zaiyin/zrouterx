@@ -301,3 +301,68 @@ func stripInlineImagesBytes(body []byte) []byte {
 	}
 	return out
 }
+
+// --- Audio routing: per-combo audio redaction (twin of image redaction) ---
+
+var inlineAudioBlockTypes = map[string]bool{
+	"input_audio": true,
+	"audio_url":   true,
+	"audio":       true,
+}
+
+const inlineAudioPlaceholder = "[audio removed: this combo redacts inline audio for text-only members]"
+
+// stripInlineAudio replaces every inline audio block with a text
+// placeholder, all turns included (opt-in stripAudioForTextOnly).
+func stripInlineAudio(req map[string]any) bool {
+	_, arr, ok := historyArray(req)
+	if !ok {
+		return false
+	}
+	changed := false
+	for _, item := range arr {
+		msg, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		for _, key := range []string{"content", "parts"} {
+			blocks, ok := msg[key].([]any)
+			if !ok {
+				continue
+			}
+			replaced := make([]any, 0, len(blocks))
+			replacedAny := false
+			for _, b := range blocks {
+				if bm, isMap := b.(map[string]any); isMap {
+					if t, _ := bm["type"].(string); inlineAudioBlockTypes[t] {
+						replaced = append(replaced, map[string]any{"type": "text", "text": inlineAudioPlaceholder})
+						replacedAny = true
+						continue
+					}
+				}
+				replaced = append(replaced, b)
+			}
+			if replacedAny {
+				msg[key] = replaced
+				changed = true
+			}
+		}
+	}
+	return changed
+}
+
+// stripInlineAudioBytes is stripInlineAudio for a raw body.
+func stripInlineAudioBytes(body []byte) []byte {
+	var req map[string]any
+	if err := json.Unmarshal(body, &req); err != nil {
+		return body
+	}
+	if !stripInlineAudio(req) {
+		return body
+	}
+	out, err := json.Marshal(req)
+	if err != nil {
+		return body
+	}
+	return out
+}
