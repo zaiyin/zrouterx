@@ -12,7 +12,7 @@ API, or the updater are treated as security issues.
 1. **Preferred:** open a private vulnerability advisory on GitHub —
    <https://github.com/zaiyin/zrouterx/security/advisories/new>. Only the
    maintainer sees the report until you choose to publish it.
-2. **Email:** `awaia89jq@gmail.com` — 
+2. **Email:** `zaiyinhack916@gmail.com` — 
    maintainer contact for the public
    release. Include `[security]` in the subject.
 
